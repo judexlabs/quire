@@ -66,6 +66,22 @@ function toCanonicalUrl(routePath: string, config: ResolvedQuireConfig): string 
   return `${origin}${canonicalPath}`;
 }
 
+function stripBasePrefix(routePath: string, config: ResolvedQuireConfig): string {
+  const clean = (routePath.split(/[?#]/)[0] ?? '/').trim();
+  const leading = clean.startsWith('/') ? clean : `/${clean}`;
+  if (config.site.base === '/') {
+    return leading;
+  }
+  const basePrefix = config.site.base.replace(/\/+$/, '');
+  if (leading === basePrefix || leading === `${basePrefix}/`) {
+    return '/';
+  }
+  if (leading.startsWith(`${basePrefix}/`)) {
+    return leading.slice(basePrefix.length);
+  }
+  return leading;
+}
+
 function buildAutoAlternates(
   routes: readonly CanonicalRouteEntry[],
   config: ResolvedQuireConfig,
@@ -80,13 +96,14 @@ function buildAutoAlternates(
     if (route.noindex || isExcludedRoute(route.path)) {
       continue;
     }
-    const baseKey = toLocalizedPath(route.path, defaultLocale, config);
+    const unbasedPath = stripBasePrefix(route.path, config);
+    const baseKey = toLocalizedPath(unbasedPath, defaultLocale, config);
     const inferredLocale =
       route.locale ??
       Object.keys(config.i18n.locales).find(
         (code) =>
           code !== defaultLocale &&
-          (route.path === `/${code}` || route.path.startsWith(`/${code}/`)),
+          (unbasedPath === `/${code}` || unbasedPath.startsWith(`/${code}/`)),
       ) ??
       defaultLocale;
     const map = groups.get(baseKey) ?? new Map<string, string>();
@@ -171,7 +188,11 @@ export function buildSitemapXml(
       }
       alternates = explicit;
     } else if (config.i18n) {
-      const baseKey = toLocalizedPath(route.path, config.i18n.defaultLocale, config);
+      const baseKey = toLocalizedPath(
+        stripBasePrefix(route.path, config),
+        config.i18n.defaultLocale,
+        config,
+      );
       alternates = autoAlternates.get(baseKey);
     }
 

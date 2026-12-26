@@ -331,10 +331,18 @@ export async function checkSource(
     for (const group of config.docs.sidebar) {
       collectSidebarRefs(group.items, sidebarSlugs, sidebarHrefs);
     }
+    const defaultLocale = config.i18n?.defaultLocale ?? 'en';
     for (const doc of docs) {
       const normalizedSlug = normalizeSidebarSlug(doc.slug);
       const routeKey = normalizeRouteKey(doc.routePath);
-      if (!sidebarSlugs.has(normalizedSlug) && !sidebarHrefs.has(routeKey)) {
+      const defaultRouteKey = config.i18n
+        ? normalizeRouteKey(toLocalizedPath(doc.routePath, defaultLocale, config))
+        : routeKey;
+      if (
+        !sidebarSlugs.has(normalizedSlug) &&
+        !sidebarHrefs.has(routeKey) &&
+        !sidebarHrefs.has(defaultRouteKey)
+      ) {
         diagnostics.push({
           code: 'QUIRE-SIDEBAR-001',
           severity: 'error',
@@ -351,6 +359,19 @@ export async function checkSource(
   }
   if (config.ai.llmsFullTxt) {
     knownRoutes.add('/llms-full.txt');
+  }
+  if (config.ai.perLocaleLlms && config.i18n) {
+    for (const locale of Object.keys(config.i18n.locales)) {
+      if (locale === config.i18n.defaultLocale) {
+        continue;
+      }
+      if (config.ai.llmsTxt) {
+        knownRoutes.add(`/${locale}/llms.txt`);
+      }
+      if (config.ai.llmsFullTxt) {
+        knownRoutes.add(`/${locale}/llms-full.txt`);
+      }
+    }
   }
   if (config.seo.sitemap) {
     knownRoutes.add('/sitemap.xml');

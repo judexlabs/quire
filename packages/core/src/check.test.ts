@@ -177,6 +177,79 @@ describe('runQuireCheck (source)', () => {
     expect(result.warningCount).toBe(1);
     expect(result.diagnostics.some((d) => d.code === 'CUSTOM-001')).toBe(true);
   });
+
+  it('accepts per-locale llms links, href-based multi-locale sidebar items, and snake_case heading anchors', async () => {
+    const root = await makeTempDir('quire-check-regressions-');
+    await mkdir(path.join(root, 'docs', 'en'), { recursive: true });
+    await mkdir(path.join(root, 'docs', 'zh-cn'), { recursive: true });
+
+    await writeFile(
+      path.join(root, 'docs', 'en', 'guide.mdx'),
+      [
+        '---',
+        'title: Guide',
+        'description: Regression check doc.',
+        '---',
+        '',
+        '## foo_bar_baz',
+        '',
+        'Jump to [snake anchor](#foo_bar_baz) and [zh llms](/zh-cn/llms.txt) and [zh full](/zh-cn/llms-full.txt).',
+        '',
+        '## _italic_ and __bold__',
+        '',
+        'Link to [italic](#italic-and-bold).',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+
+    await writeFile(
+      path.join(root, 'docs', 'zh-cn', 'guide.mdx'),
+      [
+        '---',
+        'title: 指南',
+        'description: 回归测试文档。',
+        '---',
+        '',
+        '## foo_bar_baz',
+        '',
+        '跳转到[锚点](#foo_bar_baz)。',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+
+    const config = await resolveQuireConfig(
+      defineConfig({
+        site: { title: 'Regression Site' },
+        i18n: {
+          defaultLocale: 'en',
+          locales: {
+            en: { label: 'English' },
+            'zh-cn': { label: '简体中文', lang: 'zh-CN' },
+          },
+        },
+        docs: {
+          dir: 'docs',
+          basePath: '/docs',
+          sidebar: [
+            {
+              title: 'Docs',
+              items: [{ title: 'Guide', href: '/docs/guide' }],
+            },
+          ],
+        },
+        ai: {
+          perLocaleLlms: true,
+        },
+      }),
+      root,
+    );
+
+    const result = await runQuireCheck(config, { mode: 'source' });
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ok).toBe(true);
+  });
 });
 
 describe('runQuireCheck (built)', () => {

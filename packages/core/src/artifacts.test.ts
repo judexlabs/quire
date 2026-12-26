@@ -225,6 +225,52 @@ describe('buildAiOutputs', () => {
     expect(result.files.has('/docs/docs/index.md')).toBe(false);
     expect(result.files.has('/zh-cn/llms.txt')).toBe(false);
   });
+
+  it('falls back to doc routePath and omits Markdown lines when markdownMirrors is false', async () => {
+    const root = await makeTempDir('quire-ai-no-mirrors-');
+    await mkdir(path.join(root, 'docs'), { recursive: true });
+    await writeFile(
+      path.join(root, 'docs', 'guide.md'),
+      ['---', 'title: Guide', 'description: Guide without mirror.', '---', '', 'Body text.'].join(
+        '\n',
+      ),
+      'utf8',
+    );
+    await writeFile(
+      path.join(root, 'docs', 'extra.md'),
+      ['---', 'title: Extra', 'description: Unlisted page.', '---', '', 'Extra body.'].join('\n'),
+      'utf8',
+    );
+
+    const config = await resolveQuireConfig(
+      defineConfig({
+        site: { title: 'No Mirrors', url: 'https://docs.example.com' },
+        docs: {
+          dir: 'docs',
+          basePath: '/docs',
+          sidebar: [{ title: 'Docs', items: [{ title: 'Guide', slug: 'guide' }] }],
+        },
+        ai: { markdownMirrors: false },
+      }),
+      root,
+    );
+
+    const scanned = await scanDocs(config);
+    const sidebar = resolveSidebar(scanned.docs, config);
+    const result = buildAiOutputs(scanned.docs, sidebar, config, {});
+
+    expect(result.files.has('/docs/guide.md')).toBe(false);
+    expect(result.files.has('/docs/extra.md')).toBe(false);
+
+    const llmsTxt = result.files.get('/llms.txt') ?? '';
+    expect(llmsTxt).toContain('https://docs.example.com/docs/guide');
+    expect(llmsTxt).toContain('https://docs.example.com/docs/extra');
+    expect(llmsTxt).not.toContain('.md)');
+
+    const llmsFull = result.files.get('/llms-full.txt') ?? '';
+    expect(llmsFull).toContain('Source: https://docs.example.com/docs/guide');
+    expect(llmsFull).not.toContain('Markdown:');
+  });
 });
 
 describe('buildSitemapXml & buildRobotsTxt', () => {
@@ -284,6 +330,42 @@ describe('buildSitemapXml & buildRobotsTxt', () => {
     expect(robots).toContain('User-agent: *');
     expect(robots).toContain('Allow: /');
     expect(robots).toContain('Sitemap: https://docs.example.com/sitemap.xml');
+  });
+
+  it('pairs hreflang alternates accurately on subpath sites (site.base !== "/")', async () => {
+    const root = await makeTempDir('quire-sitemap-subpath-');
+    const config = await resolveQuireConfig(
+      defineConfig({
+        site: {
+          title: 'Subpath SEO',
+          url: 'https://docs.example.com',
+          base: '/sub/',
+          trailingSlash: 'never',
+        },
+        i18n: {
+          defaultLocale: 'en',
+          locales: {
+            en: { label: 'English', lang: 'en' },
+            'zh-cn': { label: '简体中文', lang: 'zh-cn' },
+          },
+        },
+      }),
+      root,
+    );
+
+    const xml = buildSitemapXml([{ path: '/sub/docs' }, { path: '/sub/zh-cn/docs' }], config);
+
+    expect(xml).toContain('<loc>https://docs.example.com/sub/docs</loc>');
+    expect(xml).toContain('<loc>https://docs.example.com/sub/zh-cn/docs</loc>');
+    expect(xml).toContain(
+      '<xhtml:link rel="alternate" hreflang="en" href="https://docs.example.com/sub/docs" />',
+    );
+    expect(xml).toContain(
+      '<xhtml:link rel="alternate" hreflang="zh-cn" href="https://docs.example.com/sub/zh-cn/docs" />',
+    );
+    expect(xml).toContain(
+      '<xhtml:link rel="alternate" hreflang="x-default" href="https://docs.example.com/sub/docs" />',
+    );
   });
 });
 

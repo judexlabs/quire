@@ -126,7 +126,10 @@ function toPlainHeadingText(rawText: string): string {
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/<[^>]+>/g, '')
-    .replace(/(\*\*|__|\*|_)(.*?)\1/g, '$2')
+    .replace(/(\*\*)(.+?)\1/g, '$2')
+    .replace(/(\*)(.+?)\1/g, '$2')
+    .replace(/(^|[^\p{L}\p{N}_])(__)(.+?)\2(?=$|[^\p{L}\p{N}_])/gu, '$1$3')
+    .replace(/(^|[^\p{L}\p{N}_])(_)(.+?)\2(?=$|[^\p{L}\p{N}_])/gu, '$1$3')
     .trim();
 }
 

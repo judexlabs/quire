@@ -118,7 +118,8 @@ function renderSidebarListLines(
         : undefined);
     if (matched !== undefined) {
       seenRoutes.add(matched.routePath);
-      const url = formatSiteUrl(matched.markdownPath, config);
+      const targetPath = config.ai.markdownMirrors ? matched.markdownPath : matched.routePath;
+      const url = formatSiteUrl(targetPath, config);
       lines.push(`${indent}- [${item.title}](${url}): ${matched.description}`);
     } else if (item.href !== undefined) {
       const href =
@@ -195,9 +196,8 @@ function buildLlmsTxt(
   if (unlisted.length > 0) {
     lines.push('', '### Additional Pages', '');
     for (const doc of unlisted) {
-      lines.push(
-        `- [${doc.title}](${formatSiteUrl(doc.markdownPath, config)}): ${doc.description}`,
-      );
+      const targetPath = config.ai.markdownMirrors ? doc.markdownPath : doc.routePath;
+      lines.push(`- [${doc.title}](${formatSiteUrl(targetPath, config)}): ${doc.description}`);
     }
   }
 
@@ -252,8 +252,10 @@ function buildLlmsFullTxt(
     const lowered = loweredByRoute.get(doc.routePath) ?? '';
     const body = stripLeadingH1(lowered);
     const docUrl = formatSiteUrl(doc.routePath, config);
-    const mdUrl = formatSiteUrl(doc.markdownPath, config);
-    const parts = [`## ${doc.title}`, '', `Source: ${docUrl}`, `Markdown: ${mdUrl}`];
+    const parts = [`## ${doc.title}`, '', `Source: ${docUrl}`];
+    if (config.ai.markdownMirrors) {
+      parts.push(`Markdown: ${formatSiteUrl(doc.markdownPath, config)}`);
+    }
     if (body.length > 0) {
       parts.push('', body);
     }
