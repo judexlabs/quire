@@ -7,7 +7,13 @@ import remarkParse from 'remark-parse';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 import { BUILTIN_MARKDOWN_RENDERERS } from './builtin-lowerers.ts';
-import { evaluateMdxEstree } from './markdown-lower-expr.ts';
+import { evaluateMdxEstree, FORBIDDEN_PROPERTY_KEYS } from './markdown-lower-expr.ts';
+import {
+  ALLOWED_HTML_TAGS,
+  formatSanitizedHtmlAttributes,
+  pushMdxDiagnostic,
+  VOID_HTML_TAGS,
+} from './markdown-lower-html.ts';
 import type { CheckDiagnostic, MarkdownComponentRenderer } from './types.ts';
 
 export interface LowerMdxContext {
@@ -24,67 +30,18 @@ export interface LowerMdxResult {
   readonly diagnostics: readonly CheckDiagnostic[];
 }
 
-const ALLOWED_HTML_TAGS = new Set([
-  'a',
-  'abbr',
-  'b',
-  'blockquote',
-  'br',
-  'caption',
-  'code',
-  'col',
-  'colgroup',
-  'dd',
-  'del',
-  'details',
-  'div',
-  'dl',
-  'dt',
-  'em',
-  'figcaption',
-  'figure',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'hr',
-  'i',
-  'img',
-  'ins',
-  'kbd',
-  'li',
-  'mark',
-  'ol',
-  'p',
-  'picture',
-  'pre',
-  'q',
-  's',
-  'samp',
-  'small',
-  'source',
-  'span',
-  'strong',
-  'sub',
-  'summary',
-  'sup',
-  'table',
-  'tbody',
-  'td',
-  'tfoot',
-  'th',
-  'thead',
-  'tr',
-  'u',
-  'ul',
-  'var',
-  'wbr',
-]);
-
-const VOID_HTML_TAGS = new Set(['br', 'col', 'hr', 'img', 'source', 'wbr']);
 const PASCAL_CASE_PATTERN = /^[A-Z]/;
+const COMPACT_HTML_TAGS = new Set([
+  'summary',
+  'kbd',
+  'table',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'th',
+  'td',
+]);
 
 const markdownProcessor = unified()
   .use(remarkParse)
@@ -107,30 +64,6 @@ function isProgram(value: unknown): value is Program {
   return isObjectRecord(value) && value['type'] === 'Program' && Array.isArray(value['body']);
 }
 
-function pushDiagnostic(
-  diagnostics: CheckDiagnostic[],
-  node: object,
-  filePath: string | undefined,
-  message: string,
-): void {
-  const pos: unknown = Reflect.get(node, 'position');
-  const start = isObjectRecord(pos) && isObjectRecord(pos['start']) ? pos['start'] : undefined;
-  const line = typeof start?.['line'] === 'number' ? start['line'] : undefined;
-  const column = typeof start?.['column'] === 'number' ? start['column'] : undefined;
-  diagnostics.push({
-    code: 'QUIRE-MDX-001',
-    severity: 'error',
-    message,
-    ...(filePath !== undefined ? { file: filePath } : {}),
-    ...(line !== undefined ? { line } : {}),
-    ...(column !== undefined ? { column } : {}),
-  });
-}
-
-function escapeHtmlAttr(value: string): string {
-  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-}
-
 function extractNodeEstree(node: object): Program | undefined {
   const data: unknown = Reflect.get(node, 'data');
   if (!isObjectRecord(data)) {
@@ -140,13 +73,17 @@ function extractNodeEstree(node: object): Program | undefined {
   return isProgram(estree) ? estree : undefined;
 }
 
+function createPropsMap(): Record<string, unknown> {
+  return Object.create(null) as Record<string, unknown>;
+}
+
 function parseJsxAttributes(
   node: object,
   ctx: LowerMdxContext,
   diagnostics: CheckDiagnostic[],
 ): Record<string, unknown> {
   const rawAttrs: unknown = Reflect.get(node, 'attributes');
-  const props: Record<string, unknown> = {};
+  const props = createPropsMap();
   if (!Array.isArray(rawAttrs)) {
     return props;
   }
@@ -156,7 +93,7 @@ function parseJsxAttributes(
       continue;
     }
     if (attr['type'] === 'mdxJsxExpressionAttribute') {
-      pushDiagnostic(
+      pushMdxDiagnostic(
         diagnostics,
         attr,
         ctx.filePath,
@@ -168,6 +105,15 @@ function parseJsxAttributes(
       continue;
     }
     const name = attr['name'];
+    if (FORBIDDEN_PROPERTY_KEYS.has(name)) {
+      pushMdxDiagnostic(
+        diagnostics,
+        attr,
+        ctx.filePath,
+        `Forbidden JSX attribute name "${name}" cannot be lowered to Markdown.`,
+      );
+      continue;
+    }
     const value = attr['value'];
     if (value === null || value === undefined) {
       props[name] = true;
@@ -186,7 +132,7 @@ function parseJsxAttributes(
         continue;
       }
       if (!evaluated.ok) {
-        pushDiagnostic(
+        pushMdxDiagnostic(
           diagnostics,
           value,
           ctx.filePath,
@@ -201,26 +147,9 @@ function parseJsxAttributes(
   return props;
 }
 
-function formatPrimitiveOrJson(value: unknown): string {
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-    return String(value);
-  }
-  return JSON.stringify(value) ?? '';
-}
-
-function formatHtmlAttributes(props: Readonly<Record<string, unknown>>): string {
-  const parts: string[] = [];
-  for (const [key, value] of Object.entries(props)) {
-    if (value === false || value === undefined || value === null) {
-      continue;
-    }
-    if (value === true) {
-      parts.push(key);
-      continue;
-    }
-    parts.push(`${key}="${escapeHtmlAttr(formatPrimitiveOrJson(value))}"`);
-  }
-  return parts.length > 0 ? ` ${parts.join(' ')}` : '';
+function stringifySingle(node: RootContent): string {
+  const subRoot: Root = { type: 'root', children: [node] };
+  return markdownProcessor.stringify(subRoot).trim();
 }
 
 function lowerChildrenToMarkdown(
@@ -268,9 +197,61 @@ function serializeHtmlInlineChildren(
   return output;
 }
 
-function stringifySingle(node: RootContent): string {
-  const subRoot: Root = { type: 'root', children: [node] };
-  return markdownProcessor.stringify(subRoot).trim();
+function isSummaryNode(node: RootContent): boolean {
+  return (
+    (node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement') &&
+    Reflect.get(node, 'name') === 'summary'
+  );
+}
+
+function hasBlockNodes(nodes: readonly RootContent[]): boolean {
+  return nodes.some((node) => node.type !== 'text' && node.type !== 'mdxJsxTextElement');
+}
+
+function extractLeadingSummary(first: RootContent | undefined): RootContent | undefined {
+  if (first === undefined) {
+    return undefined;
+  }
+  if (isSummaryNode(first)) {
+    return first;
+  }
+  if (first.type === 'paragraph' && first.children.length === 1) {
+    const only = first.children[0];
+    if (only !== undefined && isSummaryNode(only)) {
+      return only;
+    }
+  }
+  return undefined;
+}
+
+function serializeDetailsChildren(
+  children: readonly RootContent[],
+  renderers: Readonly<Record<string, MarkdownComponentRenderer>>,
+  ctx: LowerMdxContext,
+  diagnostics: CheckDiagnostic[],
+): string {
+  const summaryNode = extractLeadingSummary(children[0]);
+  if (summaryNode !== undefined) {
+    const rest = children.slice(1);
+    const summaryHtml = lowerJsxElement(summaryNode, renderers, ctx, diagnostics, true)
+      .map((node) =>
+        node.type === 'html' || node.type === 'text' ? node.value : stringifySingle(node),
+      )
+      .join('');
+    if (rest.length === 0) {
+      return summaryHtml;
+    }
+    if (!hasBlockNodes(rest)) {
+      return `${summaryHtml}${serializeHtmlInlineChildren(rest, renderers, ctx, diagnostics)}`;
+    }
+    const body = lowerChildrenToMarkdown(rest, renderers, ctx, diagnostics);
+    return body.length > 0 ? `${summaryHtml}\n\n${body}\n\n` : summaryHtml;
+  }
+  if (!hasBlockNodes(children)) {
+    return serializeHtmlInlineChildren(children, renderers, ctx, diagnostics);
+  }
+  const body = lowerChildrenToMarkdown(children, renderers, ctx, diagnostics);
+  return body.length > 0 ? `\n\n${body}\n\n` : '';
 }
 
 function lowerJsxElement(
@@ -289,8 +270,7 @@ function lowerJsxElement(
   }
 
   const name = typeof rawName === 'string' ? rawName : '';
-  const hasRenderer = Object.hasOwn(renderers, name);
-  if (hasRenderer) {
+  if (Object.hasOwn(renderers, name)) {
     const renderer = renderers[name];
     if (renderer === undefined) {
       return [];
@@ -307,7 +287,7 @@ function lowerJsxElement(
   }
 
   if (PASCAL_CASE_PATTERN.test(name)) {
-    pushDiagnostic(
+    pushMdxDiagnostic(
       diagnostics,
       node,
       ctx.filePath,
@@ -317,7 +297,7 @@ function lowerJsxElement(
   }
 
   if (!ALLOWED_HTML_TAGS.has(name)) {
-    pushDiagnostic(
+    pushMdxDiagnostic(
       diagnostics,
       node,
       ctx.filePath,
@@ -327,24 +307,18 @@ function lowerJsxElement(
   }
 
   const props = parseJsxAttributes(node, ctx, diagnostics);
-  const attrs = formatHtmlAttributes(props);
+  const attrs = formatSanitizedHtmlAttributes(name, props, (message) => {
+    pushMdxDiagnostic(diagnostics, node, ctx.filePath, message);
+  });
   if (VOID_HTML_TAGS.has(name)) {
     return [{ type: 'html', value: `<${name}${attrs} />` }];
   }
   const inner =
-    compactHtml ||
-    name === 'details' ||
-    name === 'summary' ||
-    name === 'kbd' ||
-    name === 'table' ||
-    name === 'thead' ||
-    name === 'tbody' ||
-    name === 'tfoot' ||
-    name === 'tr' ||
-    name === 'th' ||
-    name === 'td'
-      ? serializeHtmlInlineChildren(children, renderers, ctx, diagnostics)
-      : lowerChildrenToMarkdown(children, renderers, ctx, diagnostics);
+    name === 'details'
+      ? serializeDetailsChildren(children, renderers, ctx, diagnostics)
+      : compactHtml || COMPACT_HTML_TAGS.has(name)
+        ? serializeHtmlInlineChildren(children, renderers, ctx, diagnostics)
+        : lowerChildrenToMarkdown(children, renderers, ctx, diagnostics);
   return [{ type: 'html', value: `<${name}${attrs}>${inner}</${name}>` }];
 }
 
@@ -361,7 +335,7 @@ function lowerExpressionNode(
     return [];
   }
   if (!evaluated.ok) {
-    pushDiagnostic(diagnostics, node, ctx.filePath, evaluated.reason);
+    pushMdxDiagnostic(diagnostics, node, ctx.filePath, evaluated.reason);
     return [];
   }
   if (evaluated.value === undefined || evaluated.value === null) {
@@ -372,7 +346,7 @@ function lowerExpressionNode(
     typeof evaluated.value !== 'number' &&
     typeof evaluated.value !== 'boolean'
   ) {
-    pushDiagnostic(
+    pushMdxDiagnostic(
       diagnostics,
       node,
       ctx.filePath,

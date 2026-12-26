@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { evaluateMdxEstree } from './markdown-lower-expr.ts';
 import { lowerMdxToMarkdown } from './index.ts';
 
 describe('lowerMdxToMarkdown', () => {
@@ -183,5 +184,135 @@ describe('lowerMdxToMarkdown', () => {
       expect(diagnostic.file).toBe('docs/invalid.mdx');
     }
     expect(result.markdown).not.toContain('<script>');
+  });
+
+  it('rejects prototype-pollution JSX attributes and uses a null-prototype props map', () => {
+    let observedPrototype: unknown = 'unset';
+    const source =
+      '<CustomProbe __proto__={{ polluted: true }} constructor="bad" prototype="bad" ok="yes" />\n';
+
+    const result = lowerMdxToMarkdown(source, {
+      data: {},
+      locale: 'en',
+      slug: 'proto',
+      frontmatter: { title: 'Proto' },
+      filePath: 'docs/proto.mdx',
+      markdownRenderers: {
+        CustomProbe(props) {
+          observedPrototype = Object.getPrototypeOf(props);
+          return typeof props['ok'] === 'string' ? props['ok'] : '';
+        },
+      },
+    });
+
+    expect(observedPrototype).toBeNull();
+    expect(result.markdown.trim()).toBe('yes');
+    expect(result.diagnostics).toHaveLength(3);
+    for (const diagnostic of result.diagnostics) {
+      expect(diagnostic.code).toBe('QUIRE-MDX-001');
+      expect(diagnostic.severity).toBe('error');
+    }
+    expect(Object.hasOwn(Object.prototype, 'polluted')).toBe(false);
+  });
+
+  it('preserves block separators inside multi-paragraph <details> containing a fenced code block', () => {
+    const source = [
+      '<details>',
+      '<summary>More</summary>',
+      '',
+      'First.',
+      '',
+      '```ts',
+      'const x = 1;',
+      '```',
+      '',
+      'Second.',
+      '',
+      '</details>',
+      '',
+    ].join('\n');
+
+    const result = lowerMdxToMarkdown(source, {
+      data: {},
+      locale: 'en',
+      slug: 'details',
+      frontmatter: { title: 'Details' },
+    });
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.markdown).toBe(
+      '<details><summary>More</summary>\n\nFirst.\n\n```ts\nconst x = 1;\n```\n\nSecond.\n\n</details>\n',
+    );
+  });
+
+  it('fails closed on missing estree, invalid member access, BigInt literals, and RegExp literals', () => {
+    const missing = evaluateMdxEstree(undefined, { data: {}, frontmatter: {} });
+    expect(missing).toEqual({
+      isComment: false,
+      ok: false,
+      reason: 'Missing ESTree payload for MDX expression.',
+    });
+
+    const source = [
+      'A: {data[{}]}',
+      '',
+      'B: {data.__proto__}',
+      '',
+      "C: {'abc'.length}",
+      '',
+      '<Badge big={1n} regex={/abc/i} />',
+      '',
+    ].join('\n');
+
+    const result = lowerMdxToMarkdown(source, {
+      data: { ok: true },
+      locale: 'en',
+      slug: 'expr',
+      frontmatter: { title: 'Expr' },
+      filePath: 'docs/expr.mdx',
+    });
+
+    expect(result.diagnostics).toHaveLength(5);
+    for (const diagnostic of result.diagnostics) {
+      expect(diagnostic.code).toBe('QUIRE-MDX-001');
+      expect(diagnostic.severity).toBe('error');
+      expect(diagnostic.file).toBe('docs/expr.mdx');
+    }
+  });
+
+  it('sanitizes event handlers and unsafe URL schemes on allowlisted HTML tags while keeping safe tags', () => {
+    const source = [
+      '<div onclick="x">Text</div>',
+      '',
+      '<img onError="alert(1)" src="vbscript:msgbox(1)" />',
+      '',
+      '<a href="javascript:alert(1)">Bad</a>',
+      '',
+      '<a href=" \tjava\nscript:alert(2)">Obfuscated</a>',
+      '',
+      '<a href="/docs/guide">Guide</a> and <kbd>⌘K</kbd>',
+      '',
+    ].join('\n');
+
+    const result = lowerMdxToMarkdown(source, {
+      data: {},
+      locale: 'en',
+      slug: 'html-sanitize',
+      frontmatter: { title: 'Sanitize' },
+      filePath: 'docs/html-sanitize.mdx',
+    });
+
+    expect(result.diagnostics).toHaveLength(5);
+    for (const diagnostic of result.diagnostics) {
+      expect(diagnostic.code).toBe('QUIRE-MDX-001');
+      expect(diagnostic.severity).toBe('error');
+      expect(diagnostic.file).toBe('docs/html-sanitize.mdx');
+    }
+    expect(result.markdown).not.toContain('onclick');
+    expect(result.markdown).not.toContain('onError');
+    expect(result.markdown).not.toContain('javascript:');
+    expect(result.markdown).not.toContain('vbscript:');
+    expect(result.markdown).toContain('<a href="/docs/guide">Guide</a>');
+    expect(result.markdown).toContain('<kbd>⌘K</kbd>');
   });
 });

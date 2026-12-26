@@ -7,7 +7,7 @@ import type {
   Super,
 } from 'estree';
 
-const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+export const FORBIDDEN_PROPERTY_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 export type StaticEvalResult =
   | { readonly ok: true; readonly value: unknown }
@@ -22,8 +22,8 @@ function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-function readSafeProperty(target: unknown, key: string): unknown {
-  if (FORBIDDEN_KEYS.has(key) || !isObjectRecord(target) || !Object.hasOwn(target, key)) {
+function readSafeProperty(target: Record<string, unknown>, key: string): unknown {
+  if (!Object.hasOwn(target, key)) {
     return undefined;
   }
   return target[key];
@@ -51,6 +51,20 @@ function isExpressionNode(
 function evaluateExpression(node: Expression, scope: StaticEvalScope): StaticEvalResult {
   switch (node.type) {
     case 'Literal': {
+      if ('regex' in node && node.regex !== undefined) {
+        return { ok: false, reason: 'RegExp literals are not supported in static MDX lowering.' };
+      }
+      if ('bigint' in node && node.bigint !== undefined) {
+        return { ok: false, reason: 'BigInt literals are not supported in static MDX lowering.' };
+      }
+      if (
+        node.value !== null &&
+        typeof node.value !== 'string' &&
+        typeof node.value !== 'number' &&
+        typeof node.value !== 'boolean'
+      ) {
+        return { ok: false, reason: 'Unsupported literal value in static MDX lowering.' };
+      }
       return { ok: true, value: node.value };
     }
     case 'Identifier': {
@@ -109,7 +123,7 @@ function evaluateExpression(node: Expression, scope: StaticEvalScope): StaticEva
         } else {
           return { ok: false, reason: 'Unsupported computed object key in static MDX lowering.' };
         }
-        if (FORBIDDEN_KEYS.has(key)) {
+        if (FORBIDDEN_PROPERTY_KEYS.has(key)) {
           return { ok: false, reason: `Forbidden property key "${key}".` };
         }
         if (!isExpressionNode(property.value)) {
@@ -135,7 +149,31 @@ function evaluateExpression(node: Expression, scope: StaticEvalScope): StaticEva
       if (!propResult.ok) {
         return propResult;
       }
-      const propKey = String(propResult.value);
+      const rawKey = propResult.value;
+      let propKey: string;
+      if (typeof rawKey === 'string') {
+        propKey = rawKey;
+      } else if (
+        typeof rawKey === 'number' &&
+        Number.isFinite(rawKey) &&
+        Math.abs(rawKey) <= Number.MAX_SAFE_INTEGER
+      ) {
+        propKey = String(rawKey);
+      } else {
+        return {
+          ok: false,
+          reason: 'Computed member access key must be a string or safe finite number.',
+        };
+      }
+      if (FORBIDDEN_PROPERTY_KEYS.has(propKey)) {
+        return { ok: false, reason: `Forbidden property access "${propKey}".` };
+      }
+      if (!isObjectRecord(objectResult.value)) {
+        return {
+          ok: false,
+          reason: `Cannot access property "${propKey}" on a non-object value.`,
+        };
+      }
       return { ok: true, value: readSafeProperty(objectResult.value, propKey) };
     }
     default: {
@@ -155,7 +193,14 @@ export function evaluateMdxEstree(
   estree: Program | undefined,
   scope: StaticEvalScope,
 ): { readonly isComment: true } | ({ readonly isComment: false } & StaticEvalResult) {
-  if (estree === undefined || estree.body.length === 0) {
+  if (estree === undefined) {
+    return {
+      isComment: false,
+      ok: false,
+      reason: 'Missing ESTree payload for MDX expression.',
+    };
+  }
+  if (estree.body.length === 0) {
     return { isComment: true };
   }
   if (estree.body.length !== 1) {
