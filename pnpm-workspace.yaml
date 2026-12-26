@@ -1,0 +1,6 @@
+packages:
+  - 'packages/*'
+  - 'apps/*'
+  - 'examples/*'
+minimumReleaseAgeExclude:
+  - '@judexlabs/remand-lint@0.1.2'
