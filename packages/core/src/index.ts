@@ -24,3 +24,21 @@ export {
 export { rehypeRubricCode, type RehypeRubricCodeOptions } from './rubric-code/rehype-code.ts';
 export { BUILTIN_MARKDOWN_RENDERERS } from './builtin-lowerers.ts';
 export { lowerMdxToMarkdown, type LowerMdxContext, type LowerMdxResult } from './markdown-lower.ts';
+export {
+  buildMcpDocsIndex,
+  extractMarkdownHeadings,
+  stripMarkdownCode,
+  type McpDocEntry,
+  type McpDocHeading,
+  type McpDocsIndex,
+} from './mcp-index.ts';
+export { buildAiOutputs, type BuildAiOutputsResult } from './llms.ts';
+export { buildRobotsTxt, buildSitemapXml, type CanonicalRouteEntry } from './sitemap.ts';
+export {
+  buildPagefindIndex,
+  type BuildPagefindIndexOptions,
+  type BuildPagefindIndexResult,
+} from './pagefind.ts';
+export { checkSource, type CheckSourceOptions } from './check-source.ts';
+export { checkBuilt } from './check-built.ts';
+export { runQuireCheck, type RunQuireCheckOptions } from './check.ts';
