@@ -9,7 +9,22 @@ export default defineConfig({
     fixedExtension: false,
     platform: 'node',
     deps: {
-      neverBundle: ['zod'],
+      neverBundle: [
+        'zod',
+        'yaml',
+        'unified',
+        'remark-parse',
+        'remark-mdx',
+        'remark-gfm',
+        'remark-frontmatter',
+        'remark-mdx-frontmatter',
+        'remark-stringify',
+        'rehype-slug',
+        'rehype-autolink-headings',
+        '@mdx-js/rollup',
+        /^shiki(\/|$)/,
+        /^@shikijs\/rehype(\/|$)/,
+      ],
     },
   },
 });

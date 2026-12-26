@@ -2,3 +2,25 @@ export type * from './types.ts';
 export { QuireConfigError, defineConfig, quireConfigSchema, resolveQuireConfig } from './config.ts';
 export { collectPluginContributions, mergeConfigPatch } from './plugin.ts';
 export { resolveLocaleDir, toLocalizedPath, toMarkdownMirrorPath } from './i18n.ts';
+export { scanDocs, type DocRecord, type ScanDocsResult } from './content.ts';
+export { resolveSidebar, type ResolveSidebarOptions } from './sidebar.ts';
+export { rehypeBaseLinks, rewriteBaseHref } from './rehype-base-links.ts';
+export { rehypeToc, type TocEntry } from './rehype-toc.ts';
+export { createMdxOptions, type MdxRollupOptions } from './mdx-pipeline.ts';
+export {
+  RUBRIC_LANGUAGES,
+  RUBRIC_LANGUAGE_ALIASES,
+  RUBRIC_TOKEN_KINDS,
+  resolveLanguage,
+  type RubricLanguageId,
+  type RubricTokenKind,
+} from './rubric-code/code-tokens.ts';
+export {
+  RUBRIC_THEME_NAME,
+  getRubricHighlighter,
+  kindFromColor,
+  rubricTheme,
+} from './rubric-code/highlight.ts';
+export { rehypeRubricCode, type RehypeRubricCodeOptions } from './rubric-code/rehype-code.ts';
+export { BUILTIN_MARKDOWN_RENDERERS } from './builtin-lowerers.ts';
+export { lowerMdxToMarkdown, type LowerMdxContext, type LowerMdxResult } from './markdown-lower.ts';
