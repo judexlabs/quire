@@ -61,6 +61,8 @@ describe('resolveLocaleDir', () => {
     );
 
     expect(() => resolveLocaleDir(config, 'ja')).toThrow(/QUIRE-CFG-005/);
+    expect(() => resolveLocaleDir(config, 'toString')).toThrow(/QUIRE-CFG-005/);
+    expect(() => resolveLocaleDir(config, 'constructor')).toThrow(/QUIRE-CFG-005/);
   });
 });
 

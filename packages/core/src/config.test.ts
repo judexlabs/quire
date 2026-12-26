@@ -265,6 +265,77 @@ describe('resolveQuireConfig', () => {
     });
   });
 
+  it('preserves strict plugin array order across top-level fields and config patches in both directions', async () => {
+    const dir = await makeTempDir('quire-plugin-order-');
+    const rendererA = (): string => 'from-a';
+    const rendererB = (): string => 'from-b';
+    const ctx = { data: {}, locale: 'en', slug: 'index', frontmatter: {} };
+
+    const topLevelA: QuirePlugin = {
+      name: 'top-a',
+      remarkPlugins: ['remark-a'],
+      rehypePlugins: ['rehype-a'],
+      markdownRenderers: { Shared: rendererA },
+      themeSlots: 'a/slots',
+      mdxComponents: 'a/mdx',
+    };
+    const configPatchB: QuirePlugin = {
+      name: 'cfg-b',
+      config: {
+        mdx: {
+          remarkPlugins: ['remark-b'],
+          rehypePlugins: ['rehype-b'],
+          markdownRenderers: { Shared: rendererB },
+          components: 'b/mdx',
+        },
+        theme: { slots: 'b/slots' },
+      },
+    };
+
+    const forward = await resolveQuireConfig(
+      { site: { title: 'Forward' }, plugins: [topLevelA, configPatchB] },
+      dir,
+    );
+    expect(forward.mdx.remarkPlugins).toEqual(['remark-a', 'remark-b']);
+    expect(forward.mdx.rehypePlugins).toEqual(['rehype-a', 'rehype-b']);
+    expect(forward.mdx.markdownRenderers.Shared?.({}, '', ctx)).toBe('from-b');
+    expect(forward.theme.slotModules).toEqual(['a/slots', 'b/slots']);
+    expect(forward.theme.slots).toBe('b/slots');
+    expect(forward.mdx.components).toBe('b/mdx');
+
+    const configPatchA: QuirePlugin = {
+      name: 'cfg-a',
+      config: {
+        mdx: {
+          remarkPlugins: ['remark-a'],
+          rehypePlugins: ['rehype-a'],
+          markdownRenderers: { Shared: rendererA },
+          components: 'a/mdx',
+        },
+        theme: { slots: 'a/slots' },
+      },
+    };
+    const topLevelB: QuirePlugin = {
+      name: 'top-b',
+      remarkPlugins: ['remark-b'],
+      rehypePlugins: ['rehype-b'],
+      markdownRenderers: { Shared: rendererB },
+      themeSlots: 'b/slots',
+      mdxComponents: 'b/mdx',
+    };
+
+    const reverse = await resolveQuireConfig(
+      { site: { title: 'Reverse' }, plugins: [configPatchA, topLevelB] },
+      dir,
+    );
+    expect(reverse.mdx.remarkPlugins).toEqual(['remark-a', 'remark-b']);
+    expect(reverse.mdx.rehypePlugins).toEqual(['rehype-a', 'rehype-b']);
+    expect(reverse.mdx.markdownRenderers.Shared?.({}, '', ctx)).toBe('from-b');
+    expect(reverse.theme.slotModules).toEqual(['a/slots', 'b/slots']);
+    expect(reverse.theme.slots).toBe('b/slots');
+    expect(reverse.mdx.components).toBe('b/mdx');
+  });
+
   it('rejects invalid site.trailingSlash with QUIRE-CFG-003', async () => {
     const dir = await makeTempDir('quire-invalid-schema-');
 

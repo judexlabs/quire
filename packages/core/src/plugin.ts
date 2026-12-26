@@ -174,6 +174,21 @@ export async function collectPluginContributions(
     if (plugin.config !== undefined) {
       const nextPatch =
         typeof plugin.config === 'function' ? await plugin.config(configPatch) : plugin.config;
+      if (nextPatch.mdx?.remarkPlugins) {
+        remarkPlugins.push(...nextPatch.mdx.remarkPlugins);
+      }
+      if (nextPatch.mdx?.rehypePlugins) {
+        rehypePlugins.push(...nextPatch.mdx.rehypePlugins);
+      }
+      if (nextPatch.mdx?.markdownRenderers) {
+        Object.assign(markdownRenderers, nextPatch.mdx.markdownRenderers);
+      }
+      if (nextPatch.theme?.slots) {
+        themeSlotModules = appendUnique(themeSlotModules, [nextPatch.theme.slots]);
+      }
+      if (nextPatch.mdx?.components) {
+        mdxComponentModules = appendUnique(mdxComponentModules, [nextPatch.mdx.components]);
+      }
       if (nextPatch.data !== undefined) {
         dataSources.push(nextPatch.data);
       }

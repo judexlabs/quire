@@ -373,13 +373,14 @@ export async function resolveQuireConfig(
 
   const slotModules = [
     ...contributions.themeSlotModules,
-    ...(merged.theme?.slots && !contributions.themeSlotModules.includes(merged.theme.slots)
-      ? [merged.theme.slots]
+    ...(userPatch.theme?.slots && !contributions.themeSlotModules.includes(userPatch.theme.slots)
+      ? [userPatch.theme.slots]
       : []),
   ];
 
-  const resolvedSlots = merged.theme?.slots ?? contributions.themeSlotModules.at(-1);
-  const resolvedMdxComponents = merged.mdx?.components ?? contributions.mdxComponentModules.at(-1);
+  const resolvedSlots = userPatch.theme?.slots ?? contributions.themeSlotModules.at(-1);
+  const resolvedMdxComponents =
+    userPatch.mdx?.components ?? contributions.mdxComponentModules.at(-1);
 
   const afterBuildHooks = [
     ...contributions.afterBuildHooks,
@@ -412,20 +413,11 @@ export async function resolveQuireConfig(
       dir: normalizeRelativeDir(merged.pages?.dir ?? 'src/pages'),
     },
     mdx: {
-      remarkPlugins: [
-        ...(contributions.configPatch.mdx?.remarkPlugins ?? []),
-        ...contributions.remarkPlugins,
-        ...(userPatch.mdx?.remarkPlugins ?? []),
-      ],
-      rehypePlugins: [
-        ...(contributions.configPatch.mdx?.rehypePlugins ?? []),
-        ...contributions.rehypePlugins,
-        ...(userPatch.mdx?.rehypePlugins ?? []),
-      ],
+      remarkPlugins: [...contributions.remarkPlugins, ...(userPatch.mdx?.remarkPlugins ?? [])],
+      rehypePlugins: [...contributions.rehypePlugins, ...(userPatch.mdx?.rehypePlugins ?? [])],
       shikiLanguages: merged.mdx?.shikiLanguages ?? [],
       ...(resolvedMdxComponents !== undefined ? { components: resolvedMdxComponents } : {}),
       markdownRenderers: {
-        ...contributions.configPatch.mdx?.markdownRenderers,
         ...contributions.markdownRenderers,
         ...userPatch.mdx?.markdownRenderers,
       },

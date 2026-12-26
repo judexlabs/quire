@@ -41,7 +41,7 @@ export function resolveLocaleDir(config: ResolvedQuireConfig, locale: string): s
     return docsDir;
   }
   const entry = config.i18n.locales[locale];
-  if (!entry) {
+  if (!Object.hasOwn(config.i18n.locales, locale) || !entry) {
     throw new QuireConfigError(
       'QUIRE-CFG-005',
       `Locale "${locale}" is not declared in i18n.locales.`,
