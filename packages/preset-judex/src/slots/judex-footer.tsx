@@ -1,6 +1,12 @@
 'use client';
 
-import { QuireLink, useQuireLocale, type QuireFooterSlotProps } from '@judexlabs/quire/theme';
+import {
+  QuireLink,
+  rewriteBaseHref,
+  useQuireLocale,
+  useQuireNavigation,
+  type QuireFooterSlotProps,
+} from '@judexlabs/quire/theme';
 import type { ReactElement } from 'react';
 import type { EcosystemLocale } from '../catalog-types.ts';
 import { JudexMark } from './judex-mark.tsx';
@@ -52,7 +58,11 @@ interface FooterLinkItem {
   readonly label: string;
   readonly href: string;
   readonly external: boolean;
+  readonly nativeAnchor?: boolean;
 }
+
+const FOOTER_LINK_CLASS =
+  'inline-flex min-h-8 items-center whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 export type JudexFooterProps = QuireFooterSlotProps;
 
@@ -61,6 +71,7 @@ export type JudexFooterProps = QuireFooterSlotProps;
  */
 export function JudexFooter({ footer, slotOptions }: JudexFooterProps): ReactElement {
   const localeState = useQuireLocale();
+  const { base } = useQuireNavigation();
   const locale = toEcosystemLocale(localeState.code);
   const copy = FOOTER_COPY[locale];
   const opts = resolveJudexSlotOptions(slotOptions);
@@ -78,7 +89,7 @@ export function JudexFooter({ footer, slotOptions }: JudexFooterProps): ReactEle
   const links: FooterLinkItem[] = [
     { label: copy.brandName, href: orgHomeHref, external: true },
     { label: copy.charter, href: charterHref, external: true },
-    { label: copy.llmsTxt, href: '/llms.txt', external: false },
+    { label: copy.llmsTxt, href: '/llms.txt', external: false, nativeAnchor: true },
     ...(opts.repoUrl !== undefined
       ? [{ label: copy.github, href: opts.repoUrl, external: true }]
       : []),
@@ -113,17 +124,27 @@ export function JudexFooter({ footer, slotOptions }: JudexFooterProps): ReactEle
         </div>
 
         <nav aria-label={copy.footerAria} className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {links.map((link) => (
-            <QuireLink
-              key={link.href}
-              href={link.href}
-              target={link.external ? '_blank' : undefined}
-              className="inline-flex min-h-8 items-center whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {link.label}
-              {link.external ? <span className="sr-only"> {copy.externalHint}</span> : null}
-            </QuireLink>
-          ))}
+          {links.map((link) =>
+            link.nativeAnchor === true ? (
+              <a
+                key={link.href}
+                href={rewriteBaseHref(link.href, base)}
+                className={FOOTER_LINK_CLASS}
+              >
+                {link.label}
+              </a>
+            ) : (
+              <QuireLink
+                key={link.href}
+                href={link.href}
+                target={link.external ? '_blank' : undefined}
+                className={FOOTER_LINK_CLASS}
+              >
+                {link.label}
+                {link.external ? <span className="sr-only"> {copy.externalHint}</span> : null}
+              </QuireLink>
+            ),
+          )}
         </nav>
       </div>
     </footer>

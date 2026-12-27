@@ -11,6 +11,7 @@ import {
   QuireContextProvider,
   QuireNavigationProvider,
   QuireThemeProvider,
+  type QuireLinkProps,
   type QuireSiteConfig,
 } from '@judexlabs/quire/theme';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -353,6 +354,51 @@ describe('HeaderBrand and Footer slots', () => {
     expect(screen.getByRole('link', { name: /组织章程/i }).getAttribute('href')).toBe(
       'https://github.com/judexlabs/.github/blob/release/CHARTER.zh-CN.md',
     );
+  });
+
+  it('renders /llms.txt as a plain base-prefixed anchor bypassing the injected router Link', () => {
+    const routerLinkHrefs: string[] = [];
+    function RouterLink({ href, children, ...rest }: QuireLinkProps) {
+      routerLinkHrefs.push(href);
+      return (
+        <a href={href} data-router-link="true" {...rest}>
+          {children}
+        </a>
+      );
+    }
+
+    const configWithExtraLink: QuireSiteConfig = {
+      ...makeSiteConfig('en'),
+      theme: {
+        ...makeSiteConfig('en').theme,
+        footer: {
+          copyright: '© 2026 Judex Labs',
+          links: [{ label: 'Guides', href: '/docs' }],
+        },
+      },
+    };
+
+    render(
+      <QuireNavigationProvider Link={RouterLink} pathname="/docs-site/docs" base="/docs-site/">
+        <QuireContextProvider config={configWithExtraLink} locale="en">
+          <QuireThemeProvider storage={createMemoryStorage()}>
+            <Footer
+              footer={configWithExtraLink.theme?.footer ?? {}}
+              slotOptions={configWithExtraLink.theme?.slotOptions ?? {}}
+            />
+          </QuireThemeProvider>
+        </QuireContextProvider>
+      </QuireNavigationProvider>,
+    );
+
+    const llmsLink = screen.getByRole('link', { name: 'llms.txt' });
+    expect(llmsLink.getAttribute('href')).toBe('/docs-site/llms.txt');
+    expect(llmsLink.getAttribute('data-router-link')).toBeNull();
+    expect(routerLinkHrefs).not.toContain('/docs-site/llms.txt');
+
+    const guidesLink = screen.getByRole('link', { name: 'Guides' });
+    expect(guidesLink.getAttribute('href')).toBe('/docs-site/docs');
+    expect(guidesLink.getAttribute('data-router-link')).toBe('true');
   });
 });
 
