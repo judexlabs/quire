@@ -5,8 +5,6 @@ order: 6
 sidebarLabel: 服务端与适配器
 ---
 
-# 服务端与适配器
-
 配置 `output: 'server'` 与适配器后，Quire 会使用可移植的 Web Fetch 运行时（`createQuireServerHandler`）包裹预渲染静态资源。请求按严格顺序分发：
 
 1. **重定向** — `server.redirects` 规则与规范化 `trailingSlash` 跳转（跳过 `POST /mcp`）。
