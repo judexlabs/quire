@@ -9,8 +9,8 @@ export interface CloudflareWorkerEnv {
 
 /**
  * Wraps a Start SSR `fetch` handler so prerendered static assets in `env.ASSETS`
- * are served first, falling back to SSR on misses and returning the asset 404
- * page if both return 404.
+ * are served first on `GET`/`HEAD` requests, falling back to SSR on misses (and
+ * cancelling the discarded body) while keeping the asset 404 page if both miss.
  */
 export function createWorkerFallback(
   startFetch: (request: Request) => Response | Promise<Response>,
@@ -18,15 +18,18 @@ export function createWorkerFallback(
   return async (request: Request, env?: unknown): Promise<Response> => {
     const cfEnv =
       typeof env === 'object' && env !== null ? (env as CloudflareWorkerEnv) : undefined;
-    if (cfEnv?.ASSETS && typeof cfEnv.ASSETS.fetch === 'function') {
+    const isReadMethod = request.method === 'GET' || request.method === 'HEAD';
+    if (isReadMethod && cfEnv?.ASSETS && typeof cfEnv.ASSETS.fetch === 'function') {
       const assetResponse = await cfEnv.ASSETS.fetch(request);
       if (assetResponse.status !== 404) {
         return assetResponse;
       }
       const ssrResponse = await startFetch(request);
       if (ssrResponse.status !== 404) {
+        void assetResponse.body?.cancel();
         return ssrResponse;
       }
+      void ssrResponse.body?.cancel();
       return assetResponse;
     }
     return await startFetch(request);

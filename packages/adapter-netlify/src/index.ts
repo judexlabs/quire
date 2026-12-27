@@ -24,6 +24,12 @@ const DEFAULT_NETLIFY_HEADERS = [
  * Creates the Netlify adapter powered by Nitro (`preset: 'netlify'`), emitting
  * `.netlify/v1/{functions/**,config.json}` and writing static AI/SEO/Pagefind
  * artifacts directly into the Netlify publish directory (`dist`).
+ *
+ * WARNING: Netlify's emitted function config sets `preferStatic: true` and
+ * `.netlify/v1/config.json` redirects cannot match arbitrary `Accept` request
+ * headers ahead of static files. Live-CDN `Accept: text/markdown` negotiation
+ * on prerendered routes therefore requires a custom Netlify Edge Function (or
+ * disabling prerendering for negotiated routes).
  */
 export function netlifyAdapter(options?: NetlifyAdapterOptions): QuireAdapter {
   const staticOutDir = options?.outputDir ?? 'dist';

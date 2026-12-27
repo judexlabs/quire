@@ -84,24 +84,46 @@ function normalizeDocsBase(basePath: string): string {
   return `/${trimmed.replace(/^\/+|\/+$/g, '')}`;
 }
 
+function normalizeBasePrefix(base: string): string {
+  const trimmed = base.trim();
+  if (trimmed === '' || trimmed === '/') {
+    return '';
+  }
+  return `/${trimmed.replace(/^\/+|\/+$/g, '')}`;
+}
+
+function prefixWithBase(routePath: string, basePrefix: string): string {
+  if (basePrefix.length === 0) {
+    return routePath;
+  }
+  return routePath === '/' ? basePrefix : `${basePrefix}${routePath}`;
+}
+
 function collectRequiredWorkerFirstRoutes(config: ResolvedQuireConfig): string[] {
-  const required = new Set<string>(['/api/*']);
+  const basePrefix = normalizeBasePrefix(config.site.base);
+  const required = new Set<string>([prefixWithBase('/api/*', basePrefix)]);
   if (config.server.mcp.enabled) {
-    required.add(config.server.mcp.path);
+    required.add(prefixWithBase(config.server.mcp.path, basePrefix));
   }
   if (config.server.markdownNegotiation) {
     const base = normalizeDocsBase(config.docs.basePath);
     if (base === '/') {
-      required.add('/*');
+      if (basePrefix.length === 0) {
+        required.add('/*');
+      } else {
+        required.add(basePrefix);
+        required.add(`${basePrefix}/*`);
+      }
     } else {
-      required.add(base);
-      required.add(`${base}/*`);
+      const prefixedBase = prefixWithBase(base, basePrefix);
+      required.add(prefixedBase);
+      required.add(`${prefixedBase}/*`);
       if (config.i18n) {
         for (const locale of Object.keys(config.i18n.locales)) {
           if (locale === config.i18n.defaultLocale) {
             continue;
           }
-          const localizedBase = `/${locale}${base}`;
+          const localizedBase = prefixWithBase(`/${locale}${base}`, basePrefix);
           required.add(localizedBase);
           required.add(`${localizedBase}/*`);
         }

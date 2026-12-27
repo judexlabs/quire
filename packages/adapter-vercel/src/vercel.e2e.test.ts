@@ -95,8 +95,27 @@ describe('vercelAdapter E2E', () => {
     const outputDir = path.join(workDir, '.vercel/output');
     const configPath = path.join(outputDir, 'config.json');
     expect(existsSync(configPath)).toBe(true);
-    const configJson = JSON.parse(await readFile(configPath, 'utf8')) as { version: number };
+    const configJson = JSON.parse(await readFile(configPath, 'utf8')) as {
+      version: number;
+      routes: readonly {
+        handle?: string;
+        src?: string;
+        dest?: string;
+        has?: readonly { type: string; key: string; value: string }[];
+      }[];
+    };
     expect(configJson.version).toBe(3);
+    const mdRouteIndex = configJson.routes.findIndex(
+      (route) =>
+        route.dest === '/__server' &&
+        route.has?.some(
+          (cond) =>
+            cond.type === 'header' && cond.key === 'accept' && cond.value.includes('text/markdown'),
+        ),
+    );
+    const fsIndex = configJson.routes.findIndex((route) => route.handle === 'filesystem');
+    expect(mdRouteIndex).toBeGreaterThanOrEqual(0);
+    expect(fsIndex).toBeGreaterThan(mdRouteIndex);
 
     const staticDir = path.join(outputDir, 'static');
     for (const rel of [

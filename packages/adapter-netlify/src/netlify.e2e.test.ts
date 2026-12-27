@@ -104,8 +104,19 @@ describe('netlifyAdapter E2E', () => {
     expect(existsSync(path.join(workDir, '.netlify/v1'))).toBe(true);
     const v1ConfigPath = path.join(workDir, '.netlify/v1/config.json');
     expect(existsSync(v1ConfigPath)).toBe(true);
-    const v1Config = JSON.parse(await readFile(v1ConfigPath, 'utf8')) as Record<string, unknown>;
-    expect(v1Config).toBeTruthy();
+    const v1Config = JSON.parse(await readFile(v1ConfigPath, 'utf8')) as {
+      headers?: readonly { for: string; values: Record<string, string> }[];
+    };
+    expect(v1Config.headers).toEqual([
+      {
+        for: '/*',
+        values: {
+          'X-Content-Type-Options': 'nosniff',
+          'X-Frame-Options': 'DENY',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
+        },
+      },
+    ]);
 
     const staticDir = resolveNetlifyStaticDir(workDir);
     for (const rel of [
