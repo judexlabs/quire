@@ -66,8 +66,12 @@ describe('vercelAdapter markdown negotiation route', () => {
     expect(acceptRe.test('text/markdown; q=0.01')).toBe(true);
     expect(acceptRe.test('text/markdown;q=0')).toBe(false);
     expect(acceptRe.test('text/markdown; q=0.0')).toBe(false);
+    expect(acceptRe.test('text/markdown; q=0.')).toBe(false);
     expect(acceptRe.test('text/markdown; charset=utf-8; q=0.000')).toBe(false);
     expect(acceptRe.test('text/markdown; q=0, text/markdown; q=1')).toBe(true);
     expect(acceptRe.test('text/html, */*')).toBe(false);
+
+    expect(mdRoute?.has?.[0]?.value).not.toContain('(?:\\s*;');
+    expect(acceptRe.test(`text/markdown${';a '.repeat(30)};q=0`)).toBe(false);
   });
 });

@@ -24,6 +24,12 @@ describe('validateEcosystemCatalog allowlist hardening', () => {
       ['.github', 'private'].join('-'),
       'judex',
       ['CUR', 'IA'].join(''),
+      ['%63', 'ur', 'ia'].join(''),
+      ['%69', 'nquest', 'private'].join('-').replace('-nquest', 'nquest'),
+      ['.github', '%70rivate'].join('-'),
+      [['cur', 'ia'].join(''), '.git'].join(''),
+      ['%63', 'ur', 'ia', '.git'].join(''),
+      [['cur', 'ia'].join(''), '.GIT'].join(''),
     ];
 
     for (const repo of privateRepos) {

@@ -196,6 +196,7 @@ function isAllowedGithubJudexUrl(rawUrl: string, pathname: string): boolean {
   if (segments[0] !== 'judexlabs') {
     return false;
   }
+  const decodedSegments: string[] = [];
   for (const segment of segments) {
     let decoded: string;
     try {
@@ -206,10 +207,14 @@ function isAllowedGithubJudexUrl(rawUrl: string, pathname: string): boolean {
     if (decoded === '.' || decoded === '..' || decoded.includes('/') || decoded.includes('\\')) {
       return false;
     }
+    decodedSegments.push(decoded);
   }
-  const repo = segments[1];
-  if (repo !== undefined && BLOCKED_GITHUB_REPOS.has(repo.toLowerCase())) {
-    return false;
+  const repo = decodedSegments[1];
+  if (repo !== undefined) {
+    const normalizedRepo = repo.toLowerCase().replace(/\.git$/, '');
+    if (BLOCKED_GITHUB_REPOS.has(normalizedRepo)) {
+      return false;
+    }
   }
   return true;
 }

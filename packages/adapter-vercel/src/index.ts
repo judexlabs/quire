@@ -21,7 +21,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 const ACCEPT_MARKDOWN_PATTERN =
-  '(?:^|,)\\s*text/markdown(?:\\s*;(?!\\s*q\\s*=\\s*0(?:\\.0+)?(?:\\s*[,;]|$))[^,;]*)*(?=\\s*(?:,|$))';
+  '(?:^|,)\\s*text/markdown\\s*(?:;(?!\\s*q\\s*=\\s*0(?:\\.0*)?(?:\\s*[,;]|$))[^,;]*)*(?:,|$)';
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
