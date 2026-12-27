@@ -55,15 +55,16 @@ function flattenSidebarItems(
   docsBasePath: string,
   localeCode: string,
   config: ReturnType<typeof useQuireConfig>,
+  base: string,
 ): DocsSidebarItem[] {
   const result: DocsSidebarItem[] = [];
   for (const item of items) {
     const href = resolveSidebarItemHref(item, docsBasePath, localeCode, config);
     if (href !== undefined) {
-      result.push({ label: item.title, href: rewriteBaseHref(href, config.site.base) });
+      result.push({ label: item.title, href: rewriteBaseHref(href, base) });
     }
     if (item.items !== undefined && item.items.length > 0) {
-      result.push(...flattenSidebarItems(item.items, docsBasePath, localeCode, config));
+      result.push(...flattenSidebarItems(item.items, docsBasePath, localeCode, config, base));
     }
   }
   return result;
@@ -94,7 +95,7 @@ export function DocsArticlePage({
   const mappedGroups: DocsSidebarGroup[] = sidebar.map((group, index) => ({
     id: `${index}-${group.title}`,
     label: group.title,
-    items: flattenSidebarItems(group.items, docsBasePath, locale.code, config),
+    items: flattenSidebarItems(group.items, docsBasePath, locale.code, config, base),
   }));
 
   const SidebarTop = slots.SidebarTop;
@@ -165,12 +166,6 @@ export function DocsArticlePage({
         DocFooterAfter !== undefined ? (
           <DocFooterAfter title={title} description={description} slotOptions={slotOptions} />
         ) : undefined
-      }
-      mobileSheetTopSlot={
-        SidebarTop !== undefined ? <SidebarTop slotOptions={slotOptions} /> : undefined
-      }
-      mobileSheetFooterSlot={
-        SidebarBottom !== undefined ? <SidebarBottom slotOptions={slotOptions} /> : undefined
       }
     >
       {children}

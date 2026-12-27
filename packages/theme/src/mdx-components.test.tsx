@@ -142,4 +142,41 @@ describe('DocsArticlePage & DEFAULT_MDX_COMPONENTS', () => {
       '/quire/docs/already',
     );
   });
+
+  it('normalizes sidebar item hrefs and active currentHref against navigation.base consistently', () => {
+    const rootBaseConfig: QuireSiteConfig = {
+      site: { title: 'Root Base Config', base: '/', trailingSlash: 'never' },
+      docs: { basePath: '/docs', sidebar: [] },
+      theme: { nav: [], footer: {}, slotOptions: {}, defaultColorMode: 'light' },
+      search: { provider: 'pagefind' },
+    };
+
+    render(
+      <QuireNavigationProvider pathname="/override/docs/setup" base="/override/">
+        <QuireContextProvider config={rootBaseConfig}>
+          <QuireThemeProvider storage={createMemoryStorage()}>
+            <DocsArticlePage
+              title="Setup Guide"
+              sidebar={[
+                {
+                  title: 'Start',
+                  items: [
+                    { title: 'Intro', slug: '' },
+                    { title: 'Setup', slug: 'setup' },
+                  ],
+                },
+              ]}
+              toc={[]}
+            >
+              <p>Body</p>
+            </DocsArticlePage>
+          </QuireThemeProvider>
+        </QuireContextProvider>
+      </QuireNavigationProvider>,
+    );
+
+    const setupLink = screen.getByRole('link', { name: 'Setup' });
+    expect(setupLink.getAttribute('href')).toBe('/override/docs/setup');
+    expect(setupLink.getAttribute('aria-current')).toBe('page');
+  });
 });

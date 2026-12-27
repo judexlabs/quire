@@ -41,6 +41,7 @@ export interface QuireThemeSlots {
 
 export interface QuireThemeProviderProps {
   readonly slots?: QuireThemeSlots;
+  readonly defaultColorMode?: ThemePreference;
   readonly initialTheme?: ThemePreference;
   readonly storageKey?: string;
   readonly storage?: Pick<Storage, 'getItem' | 'setItem'> | null;

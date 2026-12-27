@@ -96,6 +96,10 @@ function useRequiredQuireContext(hookName: string): QuireContextValue {
   return context;
 }
 
+export function useOptionalQuireConfig(): QuireSiteConfig | undefined {
+  return useContext(QuireContext)?.config;
+}
+
 export function useQuireConfig(): QuireSiteConfig {
   return useRequiredQuireContext('useQuireConfig').config;
 }

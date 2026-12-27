@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, type ReactElement } from 'react';
+import { useCallback, useMemo, useRef, type ReactElement } from 'react';
 import { useQuireNavigation } from '../context/navigation.tsx';
 import { useQuireLocale } from '../context/quire-context.tsx';
 import { DocsSearchDialog, type DocsSearchResult } from '../docs/docs-search-dialog.tsx';
@@ -78,10 +78,30 @@ export function SearchDialog({
   const { base, navigate } = useQuireNavigation();
   const locale = useQuireLocale();
   const scriptUrl = useMemo(() => resolvePagefindScriptUrl(base), [base]);
+  const loaderCacheRef = useRef<{
+    readonly loader: (url: string) => Promise<PagefindModule>;
+    readonly url: string;
+    readonly promise: Promise<PagefindModule>;
+  } | null>(null);
+
+  const getPagefind = useCallback((): Promise<PagefindModule> => {
+    const cached = loaderCacheRef.current;
+    if (cached !== null && cached.loader === loadPagefind && cached.url === scriptUrl) {
+      return cached.promise;
+    }
+    const promise = loadPagefind(scriptUrl).catch((error: unknown) => {
+      if (loaderCacheRef.current?.promise === promise) {
+        loaderCacheRef.current = null;
+      }
+      throw error;
+    });
+    loaderCacheRef.current = { loader: loadPagefind, url: scriptUrl, promise };
+    return promise;
+  }, [loadPagefind, scriptUrl]);
 
   const handleSearch = useCallback(
     async (query: string): Promise<readonly DocsSearchResult[]> => {
-      const pagefind = await loadPagefind(scriptUrl);
+      const pagefind = await getPagefind();
       const options = locale.isMultiLocale ? { filters: { lang: [locale.code] } } : undefined;
       const response = await pagefind.search(query, options);
       const slice = response.results.slice(0, MAX_RESULTS);
@@ -109,7 +129,7 @@ export function SearchDialog({
       }
       return items;
     },
-    [base, loadPagefind, locale.code, locale.isMultiLocale, scriptUrl],
+    [base, getPagefind, locale.code, locale.isMultiLocale],
   );
 
   return (

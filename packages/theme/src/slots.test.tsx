@@ -1,8 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import {
   DocsArticlePage,
   NotFoundView,
+  QUIRE_THEME_STORAGE_KEY,
   QuireContextProvider,
   QuireNavigationProvider,
   QuireThemeProvider,
@@ -20,10 +21,12 @@ import {
 
 afterEach(() => {
   cleanup();
+  document.documentElement.classList.remove('dark');
+  document.documentElement.style.colorScheme = '';
 });
 
-function createMemoryStorage() {
-  const map = new Map<string, string>();
+function createMemoryStorage(initial?: Record<string, string>) {
+  const map = new Map<string, string>(Object.entries(initial ?? {}));
   return {
     getItem: (key: string) => map.get(key) ?? null,
     setItem: (key: string, value: string) => {
@@ -171,5 +174,79 @@ describe('QuireThemeProvider slots & contexts', () => {
     expect(screen.getByTestId('custom-404').textContent).toContain(
       'Missing /docs/getting-started on Custom Brand Co',
     );
+  });
+
+  it('renders SidebarTop and SidebarBottom once inside the opened mobile navigation sheet', async () => {
+    function CustomSidebarTop() {
+      return <div data-testid="sidebar-top">Sidebar Top</div>;
+    }
+    function CustomSidebarBottom() {
+      return <div data-testid="sidebar-bottom">Sidebar Bottom</div>;
+    }
+
+    render(
+      <QuireNavigationProvider pathname="/docs/intro" base="/">
+        <QuireContextProvider config={config}>
+          <QuireThemeProvider
+            storage={createMemoryStorage()}
+            slots={{
+              SidebarTop: CustomSidebarTop,
+              SidebarBottom: CustomSidebarBottom,
+            }}
+          >
+            <DocsArticlePage
+              title="Intro"
+              sidebar={[{ title: 'Guide', items: [{ title: 'Intro', slug: 'intro' }] }]}
+              toc={[]}
+            >
+              <p>Body</p>
+            </DocsArticlePage>
+          </QuireThemeProvider>
+        </QuireContextProvider>
+      </QuireNavigationProvider>,
+    );
+
+    const openButton = screen.getByRole('button', { name: /open navigation/i });
+    fireEvent.click(openButton);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getAllByTestId('sidebar-top')).toHaveLength(1);
+    expect(within(dialog).getAllByTestId('sidebar-bottom')).toHaveLength(1);
+  });
+
+  it('preserves defaultColorMode dark on hydration when storage is empty and honors saved light preference', () => {
+    const darkDefaultConfig: QuireSiteConfig = {
+      ...config,
+      theme: {
+        ...config.theme,
+        defaultColorMode: 'dark',
+      },
+    };
+
+    render(
+      <QuireContextProvider config={darkDefaultConfig}>
+        <QuireThemeProvider storage={createMemoryStorage()}>
+          <p>Dark default</p>
+        </QuireThemeProvider>
+      </QuireContextProvider>,
+    );
+
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+
+    cleanup();
+    document.documentElement.classList.remove('dark');
+    document.documentElement.style.colorScheme = '';
+
+    render(
+      <QuireContextProvider config={darkDefaultConfig}>
+        <QuireThemeProvider storage={createMemoryStorage({ [QUIRE_THEME_STORAGE_KEY]: 'light' })}>
+          <p>Saved light</p>
+        </QuireThemeProvider>
+      </QuireContextProvider>,
+    );
+
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(document.documentElement.style.colorScheme).toBe('light');
   });
 });

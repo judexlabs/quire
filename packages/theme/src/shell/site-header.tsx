@@ -1,6 +1,6 @@
 'use client';
 
-import { SearchIcon } from 'lucide-react';
+import { MenuIcon, SearchIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { QuireLink, useQuireNavigation } from '../context/navigation.tsx';
 import { useQuireConfig, useQuireSlotOptions } from '../context/quire-context.tsx';
@@ -10,6 +10,12 @@ import { useTheme } from '../lib/theme.ts';
 import { isExternalHref, stripBasePrefix } from '../lib/url.ts';
 import { cn } from '../lib/utils.ts';
 import { Button } from '../ui/button.tsx';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu.tsx';
 import { Kbd } from '../ui/kbd.tsx';
 import { LocaleSwitcher } from './locale-switcher.tsx';
 
@@ -65,7 +71,45 @@ export function SiteHeader({ onOpenSearch, className }: SiteHeaderProps): ReactE
       )}
     >
       <div className="mx-auto flex h-14 w-full max-w-[88rem] items-center justify-between gap-4 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-6">
+        <div className="flex min-w-0 items-center gap-2 md:gap-6">
+          {navItems.length > 0 ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Navigation menu"
+                    className="md:hidden"
+                  />
+                }
+              >
+                <MenuIcon className="size-4" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-auto min-w-44 md:hidden">
+                {navItems.map((item) => {
+                  const active = isNavItemActive(item.href, item.match, pathname, base);
+                  return (
+                    <DropdownMenuItem
+                      key={item.href}
+                      closeOnClick
+                      className={cn(active && 'bg-muted font-medium text-foreground')}
+                      render={
+                        <QuireLink
+                          href={item.href}
+                          target={item.external ? '_blank' : undefined}
+                          aria-current={active ? 'page' : undefined}
+                        />
+                      }
+                    >
+                      {item.label}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
           {HeaderBrand !== undefined ? (
             <HeaderBrand slotOptions={slotOptions} />
           ) : (

@@ -179,6 +179,29 @@ describe('SiteShell', () => {
     expect(screen.queryByRole('button', { name: /search/i })).toBeNull();
   });
 
+  it('exposes primary nav links in a mobile navigation menu trigger', async () => {
+    const config = makeConfig();
+    render(
+      <QuireNavigationProvider pathname="/docs" base="/">
+        <QuireContextProvider config={config}>
+          <QuireThemeProvider storage={createMemoryStorage()}>
+            <SiteShell>
+              <p>Mobile nav test</p>
+            </SiteShell>
+          </QuireThemeProvider>
+        </QuireContextProvider>
+      </QuireNavigationProvider>,
+    );
+
+    const menuButton = screen.getByRole('button', { name: /navigation menu/i });
+    fireEvent.click(menuButton);
+
+    const guidesItem = await screen.findByRole('menuitem', { name: 'Guides' });
+    const apiItem = screen.getByRole('menuitem', { name: 'API' });
+    expect(guidesItem.getAttribute('href')).toBe('/docs');
+    expect(apiItem.getAttribute('href')).toBe('/api');
+  });
+
   it('contains zero organization branding strings in default theme init script', () => {
     expect(THEME_INIT_SCRIPT).toContain(QUIRE_THEME_STORAGE_KEY);
     expect(THEME_INIT_SCRIPT).toContain('prefers-color-scheme: dark');
@@ -268,5 +291,83 @@ describe('SearchDialog', () => {
     expect(searchCalls[0]?.filters).toEqual({ lang: ['zh-cn'] });
     expect(await screen.findByText('中文简介')).toBeTruthy();
     expect(screen.queryByText('English Intro')).toBeNull();
+  });
+
+  it('caches the Pagefind loader across sequential searches and retries after rejection', async () => {
+    let loadCount = 0;
+    const fakePagefind: PagefindModule = {
+      async search(query) {
+        return {
+          results: [
+            {
+              id: `hit-${query}`,
+              async data() {
+                return {
+                  url: '/docs/intro',
+                  meta: { title: `Result for ${query}` },
+                };
+              },
+            },
+          ],
+        };
+      },
+    };
+
+    const config = makeConfig();
+    render(
+      <QuireNavigationProvider pathname="/" base="/">
+        <QuireContextProvider config={config}>
+          <QuireThemeProvider storage={createMemoryStorage()}>
+            <SearchDialog
+              open
+              onOpenChange={() => {}}
+              loadPagefind={async () => {
+                loadCount += 1;
+                return fakePagefind;
+              }}
+            />
+          </QuireThemeProvider>
+        </QuireContextProvider>
+      </QuireNavigationProvider>,
+    );
+
+    const input = screen.getByRole('combobox', { name: /search/i });
+    fireEvent.change(input, { target: { value: 'first' } });
+    expect(await screen.findByText('Result for first')).toBeTruthy();
+
+    fireEvent.change(input, { target: { value: 'second' } });
+    expect(await screen.findByText('Result for second')).toBeTruthy();
+    expect(loadCount).toBe(1);
+
+    cleanup();
+
+    let attempt = 0;
+    render(
+      <QuireNavigationProvider pathname="/" base="/">
+        <QuireContextProvider config={config}>
+          <QuireThemeProvider storage={createMemoryStorage()}>
+            <SearchDialog
+              open
+              onOpenChange={() => {}}
+              loadPagefind={async () => {
+                attempt += 1;
+                if (attempt === 1) {
+                  throw new Error('temporary network failure');
+                }
+                return fakePagefind;
+              }}
+            />
+          </QuireThemeProvider>
+        </QuireContextProvider>
+      </QuireNavigationProvider>,
+    );
+
+    const retryInput = screen.getByRole('combobox', { name: /search/i });
+    fireEvent.change(retryInput, { target: { value: 'boom' } });
+    expect(await screen.findByText(/search is currently unavailable/i)).toBeTruthy();
+
+    fireEvent.change(retryInput, { target: { value: 'recovered' } });
+    expect(await screen.findByText('Result for recovered')).toBeTruthy();
+    expect(attempt).toBe(2);
   });
 });
