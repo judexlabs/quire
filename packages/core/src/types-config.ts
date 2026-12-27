@@ -147,6 +147,7 @@ export interface ResolvedQuireConfig {
     readonly rehypePlugins: readonly MdxPluggable[];
     readonly shikiLanguages: readonly string[];
     readonly components?: string;
+    readonly componentModules: readonly string[];
     readonly markdownRenderers: Readonly<Record<string, MarkdownComponentRenderer>>;
   };
   readonly theme: {

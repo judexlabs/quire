@@ -7,6 +7,7 @@ export interface ShellPageSpec {
   readonly filePath: string;
   readonly routePath: string;
   readonly isDynamic?: boolean;
+  readonly isIndex?: boolean;
   readonly meta?: PageMeta;
   readonly staticParams?: readonly Readonly<Record<string, string>>[];
 }
@@ -14,6 +15,7 @@ export interface ShellPageSpec {
 export interface ShellApiSpec {
   readonly filePath: string;
   readonly routePath: string;
+  readonly isIndex?: boolean;
 }
 
 const PAGE_EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js'] as const;
@@ -51,10 +53,12 @@ function findFirstExisting(candidates: readonly string[]): string | undefined {
 function fileStemToRouteSegments(relPath: string): {
   readonly routePath: string;
   readonly isDynamic: boolean;
+  readonly isIndex: boolean;
 } {
   const withoutExt = relPath.replace(/\.[cm]?[jt]sx?$/i, '');
   const rawSegments = withoutExt.split('/').filter((segment) => segment.length > 0);
-  if (rawSegments.at(-1) === 'index') {
+  const isIndex = rawSegments.at(-1) === 'index';
+  if (isIndex) {
     rawSegments.pop();
   }
   let isDynamic = false;
@@ -72,6 +76,7 @@ function fileStemToRouteSegments(relPath: string): {
   return {
     routePath: mapped.length === 0 ? '/' : `/${mapped.join('/')}`,
     isDynamic,
+    isIndex,
   };
 }
 
@@ -158,34 +163,44 @@ export function discoverThemeSlotModules(config: ResolvedQuireConfig): readonly 
 }
 
 /**
- * Resolves ordered MDX component modules (plugin modules first, then explicit
- * `mdx.components`/`theme.components` or convention `src/mdx/components.{tsx,ts,jsx,js}`).
+ * Resolves ordered MDX component modules: plugin `mdxComponents` first, then
+ * `theme.components`, then explicit user `mdx.components` or convention-discovered
+ * `src/mdx/components.{tsx,ts,jsx,js}`.
  */
 export function discoverMdxComponentModules(config: ResolvedQuireConfig): readonly string[] {
   const result: string[] = [];
-  for (const plugin of config.plugins) {
-    if (plugin.mdxComponents !== undefined) {
-      const resolved = path.isAbsolute(plugin.mdxComponents)
-        ? plugin.mdxComponents
-        : path.resolve(config.rootDir, plugin.mdxComponents);
-      if (!result.includes(resolved)) {
-        result.push(resolved);
-      }
-    }
-  }
-  const explicit = config.mdx.components ?? config.theme.components;
-  if (explicit !== undefined) {
-    const resolved = path.isAbsolute(explicit) ? explicit : path.resolve(config.rootDir, explicit);
+  const pushUnique = (modulePath: string): void => {
+    const resolved = path.isAbsolute(modulePath)
+      ? modulePath
+      : path.resolve(config.rootDir, modulePath);
     if (!result.includes(resolved)) {
       result.push(resolved);
     }
+  };
+
+  for (const modulePath of config.mdx.componentModules) {
+    if (config.mdx.components !== undefined && modulePath === config.mdx.components) {
+      continue;
+    }
+    pushUnique(modulePath);
+  }
+  for (const plugin of config.plugins) {
+    if (plugin.mdxComponents !== undefined) {
+      pushUnique(plugin.mdxComponents);
+    }
+  }
+  if (config.theme.components !== undefined) {
+    pushUnique(config.theme.components);
+  }
+  if (config.mdx.components !== undefined) {
+    pushUnique(config.mdx.components);
     return result;
   }
   const discovered = findFirstExisting(
     PAGE_EXTENSIONS.map((ext) => path.join(config.rootDir, 'src', 'mdx', `components${ext}`)),
   );
-  if (discovered !== undefined && !result.includes(discovered)) {
-    result.push(discovered);
+  if (discovered !== undefined) {
+    pushUnique(discovered);
   }
   return result;
 }
@@ -202,13 +217,14 @@ export async function discoverCustomPages(config: ResolvedQuireConfig): Promise<
   const specs: ShellPageSpec[] = [];
   for (const relPath of relFiles) {
     const filePath = path.join(pagesDir, relPath);
-    const { routePath, isDynamic } = fileStemToRouteSegments(relPath);
+    const { routePath, isDynamic, isIndex } = fileStemToRouteSegments(relPath);
     const source = await readFile(filePath, 'utf8');
     const meta = parseStaticPageMeta(source);
     specs.push({
       filePath,
       routePath,
       ...(isDynamic ? { isDynamic: true } : {}),
+      ...(isIndex ? { isIndex: true } : {}),
       ...(meta !== undefined ? { meta } : {}),
     });
   }
@@ -225,10 +241,11 @@ export async function discoverApiRoutes(config: ResolvedQuireConfig): Promise<Sh
   relFiles.sort(compareStrings);
 
   return relFiles.map((relPath) => {
-    const { routePath } = fileStemToRouteSegments(relPath);
+    const { routePath, isIndex } = fileStemToRouteSegments(relPath);
     return {
       filePath: path.join(apiDir, relPath),
       routePath: routePath === '/' ? '/api' : `/api${routePath}`,
+      ...(isIndex ? { isIndex: true } : {}),
     };
   });
 }

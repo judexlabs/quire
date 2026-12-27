@@ -301,7 +301,8 @@ describe('resolveQuireConfig', () => {
     expect(forward.mdx.markdownRenderers.Shared?.({}, '', ctx)).toBe('from-b');
     expect(forward.theme.slotModules).toEqual(['a/slots', 'b/slots']);
     expect(forward.theme.slots).toBe('b/slots');
-    expect(forward.mdx.components).toBe('b/mdx');
+    expect(forward.mdx.componentModules).toEqual(['a/mdx', 'b/mdx']);
+    expect(forward.mdx.components).toBeUndefined();
 
     const configPatchA: QuirePlugin = {
       name: 'cfg-a',
@@ -333,7 +334,19 @@ describe('resolveQuireConfig', () => {
     expect(reverse.mdx.markdownRenderers.Shared?.({}, '', ctx)).toBe('from-b');
     expect(reverse.theme.slotModules).toEqual(['a/slots', 'b/slots']);
     expect(reverse.theme.slots).toBe('b/slots');
-    expect(reverse.mdx.components).toBe('b/mdx');
+    expect(reverse.mdx.componentModules).toEqual(['a/mdx', 'b/mdx']);
+    expect(reverse.mdx.components).toBeUndefined();
+
+    const withUser = await resolveQuireConfig(
+      {
+        site: { title: 'With User MDX' },
+        mdx: { components: 'user/mdx' },
+        plugins: [configPatchA, topLevelB],
+      },
+      dir,
+    );
+    expect(withUser.mdx.componentModules).toEqual(['a/mdx', 'b/mdx', 'user/mdx']);
+    expect(withUser.mdx.components).toBe('user/mdx');
   });
 
   it('rejects invalid site.trailingSlash with QUIRE-CFG-003', async () => {

@@ -379,8 +379,14 @@ export async function resolveQuireConfig(
   ];
 
   const resolvedSlots = userPatch.theme?.slots ?? contributions.themeSlotModules.at(-1);
-  const resolvedMdxComponents =
-    userPatch.mdx?.components ?? contributions.mdxComponentModules.at(-1);
+  const mdxComponentModules = [
+    ...contributions.mdxComponentModules,
+    ...(userPatch.mdx?.components &&
+    !contributions.mdxComponentModules.includes(userPatch.mdx.components)
+      ? [userPatch.mdx.components]
+      : []),
+  ];
+  const explicitMdxComponents = userPatch.mdx?.components;
 
   const afterBuildHooks = [
     ...contributions.afterBuildHooks,
@@ -416,7 +422,8 @@ export async function resolveQuireConfig(
       remarkPlugins: [...contributions.remarkPlugins, ...(userPatch.mdx?.remarkPlugins ?? [])],
       rehypePlugins: [...contributions.rehypePlugins, ...(userPatch.mdx?.rehypePlugins ?? [])],
       shikiLanguages: merged.mdx?.shikiLanguages ?? [],
-      ...(resolvedMdxComponents !== undefined ? { components: resolvedMdxComponents } : {}),
+      ...(explicitMdxComponents !== undefined ? { components: explicitMdxComponents } : {}),
+      componentModules: mdxComponentModules,
       markdownRenderers: {
         ...contributions.markdownRenderers,
         ...userPatch.mdx?.markdownRenderers,

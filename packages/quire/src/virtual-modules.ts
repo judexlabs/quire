@@ -318,9 +318,7 @@ export function buildVirtualModuleCode(
     case 'virtual:quire/theme':
       return buildThemeSlotsModule(config, runtime.themeSlotModules ?? config.theme.slotModules);
     case 'virtual:quire/mdx-components': {
-      const modules =
-        runtime.mdxComponentModules ??
-        (config.mdx.components !== undefined ? [config.mdx.components] : []);
+      const modules = runtime.mdxComponentModules ?? config.mdx.componentModules;
       return buildMdxComponentsModule(config, modules);
     }
     case 'virtual:quire/data': {

@@ -102,50 +102,95 @@ export function renderViteConfigFile(options: {
 }): string {
   const routerBasepath = toRouterBasepath(options.config.site.base);
   const isServer = options.config.output === 'server';
-  const adapterImportBlock =
-    isServer && options.configModulePath !== undefined
-      ? [
-          "import { pathToFileURL } from 'node:url';",
-          '',
-          'async function loadAdapterPlugins() {',
-          `  const loaded = await import(pathToFileURL(${JSON.stringify(options.configModulePath)}).href);`,
-          '  const adapter = loaded.default?.adapter;',
-          "  if (adapter && typeof adapter.vitePlugins === 'function') {",
-          '    return await adapter.vitePlugins();',
-          '  }',
-          '  return [];',
-          '}',
-          '',
-        ].join('\n')
-      : '';
+  const hasConfigModule = options.configModulePath !== undefined;
   const serverOptionLine = isServer ? "      server: { entry: './server.ts' },\n" : '';
-  const adapterSpread =
-    isServer && options.configModulePath !== undefined
-      ? '    ...(await loadAdapterPlugins()),\n'
-      : '';
-  const configSignature =
-    isServer && options.configModulePath !== undefined ? 'async () => {' : '() => {';
+
+  if (!hasConfigModule) {
+    return [
+      "import { readFileSync } from 'node:fs';",
+      "import { createQuireVitePlugin } from '@judexlabs/quire';",
+      "import { createMdxOptions } from '@judexlabs/quire-core';",
+      "import mdx from '@mdx-js/rollup';",
+      "import tailwindcss from '@tailwindcss/vite';",
+      "import { tanstackStart } from '@tanstack/react-start/plugin/vite';",
+      "import viteReact from '@vitejs/plugin-react';",
+      "import { defineConfig } from 'vite';",
+      '',
+      "const statePath = new URL('./runtime-state.json', import.meta.url);",
+      "const state = JSON.parse(readFileSync(statePath, 'utf8'));",
+      '',
+      'export default defineConfig(() => {',
+      '  return {',
+      '    root: state.config.rootDir,',
+      `    base: ${toSingleQuoted(options.config.site.base)},`,
+      '    plugins: [',
+      '      createQuireVitePlugin(state.config, state.runtime),',
+      "      { ...mdx(createMdxOptions(state.config)), enforce: 'pre' },",
+      '      tanstackStart({',
+      "        srcDirectory: '.quire',",
+      '        router: {',
+      "          routesDirectory: 'routes',",
+      "          generatedRouteTree: 'routeTree.gen.ts',",
+      `          basepath: ${toSingleQuoted(routerBasepath)},`,
+      '        },',
+      serverOptionLine + '        prerender: {',
+      '          enabled: true,',
+      '          crawlLinks: false,',
+      '          failOnError: true,',
+      '          autoStaticPathsDiscovery: false,',
+      '        },',
+      '        pages: state.prerenderPages,',
+      '      }),',
+      '      viteReact(),',
+      '      tailwindcss(),',
+      '    ],',
+      '  };',
+      '});',
+      '',
+    ].join('\n');
+  }
+
+  const adapterPluginLines = isServer
+    ? [
+        '  const adapterPlugins =',
+        "    resolvedConfig.adapter && typeof resolvedConfig.adapter.vitePlugins === 'function'",
+        '      ? await resolvedConfig.adapter.vitePlugins()',
+        '      : [];',
+      ]
+    : [];
+  const adapterSpreadLine = isServer ? '      ...adapterPlugins,\n' : '';
 
   return [
     "import { readFileSync } from 'node:fs';",
+    "import { pathToFileURL } from 'node:url';",
     "import { createQuireVitePlugin } from '@judexlabs/quire';",
-    "import { createMdxOptions } from '@judexlabs/quire-core';",
+    "import { createMdxOptions, resolveQuireConfig } from '@judexlabs/quire-core';",
     "import mdx from '@mdx-js/rollup';",
     "import tailwindcss from '@tailwindcss/vite';",
     "import { tanstackStart } from '@tanstack/react-start/plugin/vite';",
     "import viteReact from '@vitejs/plugin-react';",
-    "import { defineConfig } from 'vite';",
-    adapterImportBlock,
+    "import { defineConfig, mergeConfig } from 'vite';",
+    '',
     "const statePath = new URL('./runtime-state.json', import.meta.url);",
     "const state = JSON.parse(readFileSync(statePath, 'utf8'));",
     '',
-    `export default defineConfig(${configSignature}`,
-    '  return {',
-    '    root: state.config.rootDir,',
+    'async function loadResolvedConfig() {',
+    `  const loaded = await import(pathToFileURL(${JSON.stringify(options.configModulePath)}).href);`,
+    '  const rawConfig = loaded.default ?? loaded.config;',
+    '  return await resolveQuireConfig(rawConfig, state.config.rootDir, {',
+    '    hasCustomHome: Boolean(state.hasCustomHome),',
+    '  });',
+    '}',
+    '',
+    'export default defineConfig(async () => {',
+    '  const resolvedConfig = await loadResolvedConfig();',
+    ...adapterPluginLines,
+    '  const baseConfig = {',
+    '    root: resolvedConfig.rootDir,',
     `    base: ${toSingleQuoted(options.config.site.base)},`,
     '    plugins: [',
-    '      createQuireVitePlugin(state.config, state.runtime),',
-    "      { ...mdx(createMdxOptions(state.config)), enforce: 'pre' },",
+    '      createQuireVitePlugin(resolvedConfig, state.runtime),',
+    "      { ...mdx(createMdxOptions(resolvedConfig)), enforce: 'pre' },",
     '      tanstackStart({',
     "        srcDirectory: '.quire',",
     '        router: {',
@@ -163,8 +208,10 @@ export function renderViteConfigFile(options: {
     '      }),',
     '      viteReact(),',
     '      tailwindcss(),',
-    adapterSpread + '    ],',
+    '      ...resolvedConfig.vitePlugins,',
+    adapterSpreadLine + '    ],',
     '  };',
+    '  return mergeConfig(baseConfig, resolvedConfig.vite ?? {});',
     '});',
     '',
   ].join('\n');

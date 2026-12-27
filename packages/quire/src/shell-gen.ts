@@ -116,6 +116,16 @@ async function writeTextFile(filePath: string, content: string): Promise<void> {
   await writeFile(filePath, content, 'utf8');
 }
 
+function hasChildRoutes(targetRoutePath: string, allRoutes: readonly string[]): boolean {
+  if (targetRoutePath === '/') {
+    return false;
+  }
+  const prefix = `${targetRoutePath}/`;
+  return allRoutes.some(
+    (candidate) => candidate !== targetRoutePath && candidate.startsWith(prefix),
+  );
+}
+
 function serializeRuntimeConfig(config: ResolvedQuireConfig): Record<string, unknown> {
   return {
     rootDir: config.rootDir,
@@ -133,6 +143,7 @@ function serializeRuntimeConfig(config: ResolvedQuireConfig): Record<string, unk
       rehypePlugins: [],
       shikiLanguages: config.mdx.shikiLanguages,
       ...(config.mdx.components !== undefined ? { components: config.mdx.components } : {}),
+      componentModules: config.mdx.componentModules,
       markdownRenderers: {},
     },
     theme: {
@@ -244,35 +255,42 @@ export async function generateQuireShell(
     addPrerender(doc.routePath);
   }
 
-  for (const page of pages) {
+  const localizedPages = pages.flatMap((page) => {
     const targetLocales = page.meta?.locales ?? locales;
-    for (const locale of targetLocales) {
-      if (!locales.includes(locale)) {
-        continue;
-      }
-      const localized = normalizeRoutePath(toLocalizedPath(page.routePath, locale, config));
-      const isIndexDir =
-        localized === '/' || (config.i18n !== undefined && localized === `/${locale}`);
-      const routeFilePath = path.join(routesDir, toRouteFileRelativePath(localized, isIndexDir));
-      await writeTextFile(
-        routeFilePath,
-        renderCustomPageRouteFile({
-          routeFilePath,
-          fileRouteId: toFileRouteId(localized, isIndexDir),
-          page,
-        }),
-      );
+    return targetLocales
+      .filter((locale) => locales.includes(locale))
+      .map((locale) => ({
+        page,
+        localized: normalizeRoutePath(toLocalizedPath(page.routePath, locale, config)),
+      }));
+  });
+  const allLocalizedPagePaths = localizedPages.map((entry) => entry.localized);
 
-      if (page.meta?.noindex === true) {
-        continue;
+  for (const { page, localized } of localizedPages) {
+    const isIndexDir =
+      localized === '/' ||
+      (config.i18n !== undefined && locales.some((locale) => localized === `/${locale}`)) ||
+      page.isIndex === true ||
+      hasChildRoutes(localized, allLocalizedPagePaths);
+    const routeFilePath = path.join(routesDir, toRouteFileRelativePath(localized, isIndexDir));
+    await writeTextFile(
+      routeFilePath,
+      renderCustomPageRouteFile({
+        routeFilePath,
+        fileRouteId: toFileRouteId(localized, isIndexDir),
+        page,
+      }),
+    );
+
+    if (page.meta?.noindex === true) {
+      continue;
+    }
+    if (page.isDynamic) {
+      for (const params of page.staticParams ?? []) {
+        addPrerender(expandDynamicPath(localized, params));
       }
-      if (page.isDynamic) {
-        for (const params of page.staticParams ?? []) {
-          addPrerender(expandDynamicPath(localized, params));
-        }
-      } else {
-        addPrerender(localized);
-      }
+    } else {
+      addPrerender(localized);
     }
   }
 
@@ -284,14 +302,23 @@ export async function generateQuireShell(
   }
 
   if (config.output === 'server') {
+    const allApiPaths = apiRoutes.map((api) => normalizeRoutePath(api.routePath));
     for (const api of apiRoutes) {
       const normalized = normalizeRoutePath(api.routePath);
-      const routeFilePath = path.join(routesDir, `${normalized.slice(1)}.ts`);
+      const isDirIndex =
+        normalized === '/' || api.isIndex === true || hasChildRoutes(normalized, allApiPaths);
+      const routeRelPath =
+        normalized === '/'
+          ? 'index.ts'
+          : isDirIndex
+            ? `${normalized.slice(1)}/index.ts`
+            : `${normalized.slice(1)}.ts`;
+      const routeFilePath = path.join(routesDir, routeRelPath);
       await writeTextFile(
         routeFilePath,
         renderApiRouteWrapperFile({
           routeFilePath,
-          fileRouteId: normalized,
+          fileRouteId: toFileRouteId(normalized, isDirIndex),
           api,
         }),
       );
@@ -317,11 +344,15 @@ export async function generateQuireShell(
     body: '',
   }));
 
+  const hasCustomHome =
+    scan.hasCustomHome ?? pages.some((page) => normalizeRoutePath(page.routePath) === '/');
+
   await writeTextFile(
     path.join(quireDir, 'runtime-state.json'),
     `${JSON.stringify(
       {
         config: serializeRuntimeConfig(config),
+        hasCustomHome,
         runtime: {
           docs: strippedDocs,
           sidebars: scan.sidebars,

@@ -338,3 +338,173 @@ describe('createQuireVitePlugin virtual modules', () => {
     expect(dataCode).toContain('"version":"1.2.3"');
   });
 });
+
+describe('Fix Round 1 regressions', () => {
+  it('emits directory index routes for nested index pages and API routes without parent-layout shadowing', async () => {
+    const rootDir = await makeTempProject();
+    await writeDoc(rootDir, 'docs/index.mdx', 'Docs', 'Home');
+
+    await mkdir(path.join(rootDir, 'src', 'pages', 'blog'), { recursive: true });
+    await writeFile(
+      path.join(rootDir, 'src', 'pages', 'index.tsx'),
+      'export default function Home() { return <main>Home</main>; }\n',
+    );
+    await writeFile(
+      path.join(rootDir, 'src', 'pages', 'blog', 'index.tsx'),
+      'export default function BlogIndex() { return <main>Blog</main>; }\n',
+    );
+    await writeFile(
+      path.join(rootDir, 'src', 'pages', 'blog', '[slug].tsx'),
+      'export default function BlogPost() { return <main>Post</main>; }\n',
+    );
+
+    await mkdir(path.join(rootDir, 'src', 'api', 'items'), { recursive: true });
+    await writeFile(
+      path.join(rootDir, 'src', 'api', 'index.ts'),
+      'export function GET() { return Response.json({ root: true }); }\n',
+    );
+    await writeFile(
+      path.join(rootDir, 'src', 'api', 'ping.ts'),
+      'export function GET() { return new Response("pong"); }\n',
+    );
+    await writeFile(
+      path.join(rootDir, 'src', 'api', 'items', 'index.ts'),
+      'export function GET() { return Response.json({ items: [] }); }\n',
+    );
+    await writeFile(
+      path.join(rootDir, 'src', 'api', 'items', '[id].ts'),
+      'export function GET(_r, c) { return Response.json({ id: c.params.id }); }\n',
+    );
+
+    const config = await resolveQuireConfig(
+      {
+        site: { title: 'Nested Index Test' },
+        output: 'server',
+        adapter: { name: 'dummy-adapter' },
+      },
+      rootDir,
+      { hasCustomHome: true },
+    );
+    const { docs } = await scanDocs(config);
+    const sidebars = { en: resolveSidebar(docs, config, { locale: 'en' }) };
+
+    const result = await generateQuireShell(config, { docs, sidebars });
+    const routesDir = path.join(result.quireDir, 'routes');
+
+    expect(await fileExists(path.join(routesDir, 'blog.tsx'))).toBe(false);
+    const blogIndex = await readFile(path.join(routesDir, 'blog', 'index.tsx'), 'utf8');
+    expect(blogIndex).toContain("createFileRoute('/blog/')");
+    const blogPost = await readFile(path.join(routesDir, 'blog', '$slug.tsx'), 'utf8');
+    expect(blogPost).toContain("createFileRoute('/blog/$slug')");
+
+    expect(await fileExists(path.join(routesDir, 'api.ts'))).toBe(false);
+    expect(await fileExists(path.join(routesDir, 'api', 'items.ts'))).toBe(false);
+    const apiIndex = await readFile(path.join(routesDir, 'api', 'index.ts'), 'utf8');
+    expect(apiIndex).toContain("createFileRoute('/api/')");
+    const apiItemsIndex = await readFile(path.join(routesDir, 'api', 'items', 'index.ts'), 'utf8');
+    expect(apiItemsIndex).toContain("createFileRoute('/api/items/')");
+    const apiItemDetail = await readFile(path.join(routesDir, 'api', 'items', '$id.ts'), 'utf8');
+    expect(apiItemDetail).toContain("createFileRoute('/api/items/$id')");
+  });
+
+  it('merges plugin mdxComponents, theme.components, and discovered or explicit user MDX components in order', async () => {
+    const rootDir = await makeTempProject();
+    await writeDoc(rootDir, 'docs/index.mdx', 'Docs', 'Home');
+    await mkdir(path.join(rootDir, 'src', 'plugin'), { recursive: true });
+    await mkdir(path.join(rootDir, 'src', 'theme'), { recursive: true });
+    await mkdir(path.join(rootDir, 'src', 'mdx'), { recursive: true });
+    const pluginMdx = path.join(rootDir, 'src', 'plugin', 'mdx.tsx');
+    const themeMdx = path.join(rootDir, 'src', 'theme', 'mdx.tsx');
+    const discoveredMdx = path.join(rootDir, 'src', 'mdx', 'components.tsx');
+    const explicitMdx = path.join(rootDir, 'src', 'mdx', 'custom.tsx');
+    await writeFile(pluginMdx, 'export default {};\n');
+    await writeFile(themeMdx, 'export default {};\n');
+    await writeFile(discoveredMdx, 'export default {};\n');
+    await writeFile(explicitMdx, 'export default {};\n');
+
+    const discoveredConfig = await resolveQuireConfig(
+      {
+        site: { title: 'MDX Merge Auto' },
+        theme: { components: themeMdx },
+        plugins: [{ name: 'mdx-plugin', mdxComponents: pluginMdx }],
+      },
+      rootDir,
+    );
+    const { docs } = await scanDocs(discoveredConfig);
+    const sidebars = { en: resolveSidebar(docs, discoveredConfig, { locale: 'en' }) };
+
+    const autoResult = await generateQuireShell(discoveredConfig, { docs, sidebars });
+    const autoState = JSON.parse(
+      await readFile(path.join(autoResult.quireDir, 'runtime-state.json'), 'utf8'),
+    ) as { readonly runtime: { readonly mdxComponentModules: readonly string[] } };
+    expect(autoState.runtime.mdxComponentModules).toEqual([pluginMdx, themeMdx, discoveredMdx]);
+
+    const explicitConfig = await resolveQuireConfig(
+      {
+        site: { title: 'MDX Merge Explicit' },
+        theme: { components: themeMdx },
+        mdx: { components: explicitMdx },
+        plugins: [{ name: 'mdx-plugin', mdxComponents: pluginMdx }],
+      },
+      rootDir,
+    );
+    const explicitResult = await generateQuireShell(explicitConfig, { docs, sidebars });
+    const explicitState = JSON.parse(
+      await readFile(path.join(explicitResult.quireDir, 'runtime-state.json'), 'utf8'),
+    ) as { readonly runtime: { readonly mdxComponentModules: readonly string[] } };
+    expect(explicitState.runtime.mdxComponentModules).toEqual([pluginMdx, themeMdx, explicitMdx]);
+  });
+
+  it('loads live remark/rehype/vitePlugins and vite config in static .quire/vite.config.mjs without server adapters', async () => {
+    const rootDir = await makeTempProject();
+    await writeDoc(rootDir, 'docs/index.mdx', 'Docs', 'Home');
+    const configModulePath = path.join(rootDir, 'quire.config.ts');
+    await writeFile(configModulePath, 'export default { site: { title: "Static Live" } };\n');
+
+    const config = await resolveQuireConfig({ site: { title: 'Static Live' } }, rootDir);
+    const { docs } = await scanDocs(config);
+    const sidebars = { en: resolveSidebar(docs, config, { locale: 'en' }) };
+
+    const result = await generateQuireShell(config, {
+      docs,
+      sidebars,
+      configModulePath,
+    });
+
+    const viteConfig = await readFile(result.viteConfigPath, 'utf8');
+    expect(viteConfig).toContain('resolveQuireConfig');
+    expect(viteConfig).toContain('mergeConfig');
+    expect(viteConfig).toContain('quire.config.ts');
+    expect(viteConfig).toContain('createMdxOptions(resolvedConfig)');
+    expect(viteConfig).toContain('...resolvedConfig.vitePlugins');
+    expect(viteConfig).toContain('state.hasCustomHome');
+    expect(viteConfig).not.toMatch(/adapter|nitro|cloudflare|wrangler/i);
+
+    const runtimeState = JSON.parse(
+      await readFile(path.join(result.quireDir, 'runtime-state.json'), 'utf8'),
+    ) as { readonly hasCustomHome: boolean };
+    expect(runtimeState.hasCustomHome).toBe(false);
+  });
+
+  it('splits pathname, query search params, and hash fragment in generated QuireRouterLink and navigate', async () => {
+    const rootDir = await makeTempProject();
+    await writeDoc(rootDir, 'docs/index.mdx', 'Docs', 'Home');
+
+    const config = await resolveQuireConfig(
+      { site: { title: 'Router Target Test', base: '/quire-demo/' } },
+      rootDir,
+    );
+    const { docs } = await scanDocs(config);
+    const sidebars = { en: resolveSidebar(docs, config, { locale: 'en' }) };
+
+    const result = await generateQuireShell(config, { docs, sidebars });
+    const rootRoute = await readFile(path.join(result.quireDir, 'routes', '__root.tsx'), 'utf8');
+
+    expect(rootRoute).toContain('function parseRouterTarget(');
+    expect(rootRoute).toContain('parsed.searchParams.entries()');
+    expect(rootRoute).toContain('parsed.hash.slice(1)');
+    expect(rootRoute).toContain('<Link {...target} {...rest}>');
+    expect(rootRoute).toContain('router.navigate(parseRouterTarget(href))');
+    expect(rootRoute).not.toContain('<Link to={target}');
+  });
+});
