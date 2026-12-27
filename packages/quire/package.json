@@ -1,0 +1,64 @@
+{
+  "name": "@judexlabs/quire",
+  "version": "0.1.0",
+  "description": "Hidden TanStack Start / Vite shell generator, virtual modules, and L2 Web Fetch runtime for Quire.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/judexlabs/quire.git",
+    "directory": "packages/quire"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "import": "./dist/theme.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "cd ../.. && vp pack -W packages/quire",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@judexlabs/quire-core": "workspace:*",
+    "@judexlabs/quire-theme": "workspace:*",
+    "@mdx-js/rollup": "^3.1.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-start": "^1.170.3",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.6"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "peerDependencies": {
+    "react": ">=19.0.0",
+    "react-dom": ">=19.0.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import type { SidebarGroup, SidebarItem, TocEntry } from '@judexlabs/quire-core';
-import type { ReactElement, ReactNode } from 'react';
+import type { HTMLAttributes, ReactElement, ReactNode } from 'react';
 import { QuireLink, useQuireNavigation } from '../context/navigation.tsx';
 import { useQuireConfig, useQuireLocale, useQuireSlotOptions } from '../context/quire-context.tsx';
 import { useQuireSlots } from '../context/slots.tsx';
@@ -24,6 +24,8 @@ export interface DocsArticlePageProps {
   readonly next?: DocsPaginationItem | null;
   readonly headerActions?: ReactNode;
   readonly contentWidth?: 'prose' | 'wide';
+  readonly articleMetaProps?: HTMLAttributes<HTMLElement> &
+    Readonly<Record<`data-${string}`, string | undefined>>;
   readonly children: ReactNode;
 }
 
@@ -83,6 +85,7 @@ export function DocsArticlePage({
   next = null,
   headerActions,
   contentWidth,
+  articleMetaProps,
   children,
 }: DocsArticlePageProps): ReactElement {
   const config = useQuireConfig();
@@ -156,6 +159,7 @@ export function DocsArticlePage({
       description={description}
       headerActions={headerActions}
       contentWidth={contentWidth}
+      articleMetaProps={articleMetaProps}
       toc={toc.filter(
         (entry): entry is TocEntry & { depth: 2 | 3 } => entry.depth === 2 || entry.depth === 3,
       )}

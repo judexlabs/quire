@@ -50,6 +50,16 @@ export default defineConfig({
         },
       },
       {
+        files: [
+          'packages/quire/src/index.ts',
+          'packages/quire/src/theme.ts',
+          'packages/quire/src/core.ts',
+        ],
+        rules: {
+          'remand-lint/max-exports-per-module': ['error', { max: 40 }],
+        },
+      },
+      {
         files: ['packages/theme/src/ui/*.tsx'],
         rules: {
           'remand-lint/max-exports-per-module': 'off',
@@ -82,6 +92,13 @@ export default defineConfig({
           name: 'theme',
           environment: 'jsdom',
           include: ['packages/theme/src/**/*.test.{ts,tsx}'],
+        },
+      },
+      {
+        test: {
+          name: 'quire',
+          environment: 'node',
+          include: ['packages/quire/src/**/*.test.ts'],
         },
       },
       {
