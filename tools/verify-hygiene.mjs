@@ -37,17 +37,16 @@ const PAIRING_FILE = ['mcp-bridge', 'json'].join('.');
 const FILE_PARENT = ['file:', '../'].join('');
 const USERS_PREFIX = ['/', 'Users', '/'].join('');
 const HOME_PREFIX = ['/', 'home', '/'].join('');
-const WIN_DRIVE_USERS = ['C:', '\\', 'Users', '\\'].join('');
 const BRAND_SPEC_ID = ['06', 'B'].join('');
 const SWITCHER_SYMBOL = ['Ecosystem', 'Switcher'].join('');
-
-const PRIVATE_PATTERN_ALLOWLIST = new Set([
-  'tools/verify-hygiene.mjs',
-  'packages/preset-judex/src/hygiene-check.ts',
-  'packages/preset-judex/src/isolation.contract.test.ts',
-  'packages/preset-judex/src/catalog.ts',
-  'packages/preset-judex/src/preset-judex.test.tsx',
-]);
+const PRESET_TEST_HOST_LITERAL = `['${PRIVATE_CONTROL}', 'judexlabs', 'com'].join('.')`;
+const PRIVATE_PKG_SUFFIXES = [
+  'core',
+  'extension',
+  ['inquest', 'core'].join('-'),
+  ['inquest', 'extension'].join('-'),
+  `${PRIVATE_CONTROL}-[a-z0-9-]+`,
+].join('|');
 
 const NEUTRAL_PACKAGE_PREFIXES = [
   'packages/core/',
@@ -105,19 +104,26 @@ const MANIFEST_WORKSPACE_REF_RULES = [
 
 const PRIVATE_REF_RULES = [
   {
-    regex: new RegExp(`\\b${escapeRegex(PRIVATE_INQUEST)}\\b`, 'i'),
+    regex: new RegExp(`(?<![A-Za-z0-9])${escapeRegex(PRIVATE_INQUEST)}(?![A-Za-z0-9])`, 'i'),
     message: `Forbidden reference to private repository (${PRIVATE_INQUEST}).`,
   },
   {
-    regex: new RegExp(`\\b${escapeRegex(PRIVATE_CONTROL)}\\b`, 'i'),
+    regex: new RegExp(`(?<![A-Za-z0-9])${escapeRegex(PRIVATE_CONTROL)}(?![A-Za-z0-9])`, 'i'),
     message: `Forbidden reference to private control plane (${PRIVATE_CONTROL}).`,
+    allow: (relPath, line) =>
+      relPath === 'packages/preset-judex/src/preset-judex.test.tsx' &&
+      line.includes(PRESET_TEST_HOST_LITERAL) &&
+      line.split(PRIVATE_CONTROL).length === 2,
   },
   {
-    regex: new RegExp(`\\bid\\.${escapeRegex(JUDEX_DOMAIN)}\\b`, 'i'),
+    regex: new RegExp(`(?<![A-Za-z0-9])id\\.${escapeRegex(JUDEX_DOMAIN)}(?![A-Za-z0-9])`, 'i'),
     message: `Forbidden reference to internal identity domain (id.${JUDEX_DOMAIN}).`,
   },
   {
-    regex: new RegExp(`\\b${escapeRegex(PRIVATE_CONTROL)}\\.${escapeRegex(JUDEX_DOMAIN)}\\b`, 'i'),
+    regex: new RegExp(
+      `(?<![A-Za-z0-9])${escapeRegex(PRIVATE_CONTROL)}\\.${escapeRegex(JUDEX_DOMAIN)}(?![A-Za-z0-9])`,
+      'i',
+    ),
     message: `Forbidden reference to internal domain (${PRIVATE_CONTROL}.${JUDEX_DOMAIN}).`,
   },
   {
@@ -125,20 +131,21 @@ const PRIVATE_REF_RULES = [
     message: `Forbidden reference to private organization repo (${PRIVATE_DOT_GH}).`,
   },
   {
-    regex: new RegExp(`\\b(?:judexlabs|${escapeRegex(LEGACY_OWNER)})/judex\\b`, 'i'),
+    regex: new RegExp(
+      `(?<![A-Za-z0-9])(?:judexlabs|${escapeRegex(LEGACY_OWNER)})/judex(?![A-Za-z0-9])`,
+      'i',
+    ),
     message: 'Forbidden reference to private judex repository.',
   },
   {
-    regex: new RegExp(
-      `@judexlabs/(?:core|extension|inquest-core|inquest-extension|${escapeRegex(PRIVATE_CONTROL)}-[a-z0-9-]+)\\b`,
-    ),
+    regex: new RegExp(`(?<![A-Za-z0-9])@judexlabs/(?:${PRIVATE_PKG_SUFFIXES})(?![A-Za-z0-9-])`),
     message: 'Forbidden reference to private @judexlabs package.',
   },
 ];
 
 const LOCAL_PATH_RULES = [
   {
-    regex: new RegExp(`${escapeRegex(USERS_PREFIX)}[A-Za-z0-9._-]+`),
+    regex: new RegExp(`(?<![A-Za-z0-9]:)${escapeRegex(USERS_PREFIX)}[A-Za-z0-9._-]+`),
     message: 'Forbidden local macOS absolute home path.',
   },
   {
@@ -146,34 +153,30 @@ const LOCAL_PATH_RULES = [
     message: 'Forbidden local Linux absolute home path.',
   },
   {
-    regex: new RegExp(`${escapeRegex(WIN_DRIVE_USERS)}[A-Za-z0-9._-]+`, 'i'),
-    message: 'Forbidden local Windows absolute Users path.',
-  },
-  {
-    regex: /[A-Za-z]:\\\\(?:Users|home)\\\\[A-Za-z0-9._-]+/i,
-    message: 'Forbidden escaped Windows absolute home path.',
+    regex: /(?<![A-Za-z0-9])[A-Za-z]:(?:\\+|\/)[A-Za-z0-9._-]/,
+    message: 'Forbidden local Windows absolute drive path.',
   },
 ];
 
 const SECRET_RULES = [
   {
-    regex: /\bghp_[A-Za-z0-9]{20,}\b/,
+    regex: /(?<![A-Za-z0-9])ghp_[A-Za-z0-9]{20,}(?![A-Za-z0-9])/,
     message: 'Possible GitHub classic personal access token detected.',
   },
   {
-    regex: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
+    regex: /(?<![A-Za-z0-9])github_pat_[A-Za-z0-9_]{20,}(?![A-Za-z0-9_])/,
     message: 'Possible GitHub fine-grained personal access token detected.',
   },
   {
-    regex: /\bAKIA[0-9A-Z]{16}\b/,
+    regex: /(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])/,
     message: 'Possible AWS access key ID detected.',
   },
   {
-    regex: /\bAIza[0-9A-Za-z_-]{30,}\b/,
+    regex: /(?<![A-Za-z0-9])AIza[0-9A-Za-z_-]{30,}(?![A-Za-z0-9_-])/,
     message: 'Possible Google API key detected.',
   },
   {
-    regex: /\bsk-[A-Za-z0-9]{20,}\b/,
+    regex: /(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_-])/,
     message: 'Possible secret API key (sk-...) detected.',
   },
   {
@@ -181,7 +184,8 @@ const SECRET_RULES = [
     message: 'Forbidden hardcoded pairing token literal.',
   },
   {
-    regex: /-----BEGIN (?:RSA |EC |OPENSSH |PRIVATE )?KEY-----/,
+    regex:
+      /-----BEGIN (?:(?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY|(?:RSA |EC |DSA |OPENSSH )?KEY|PGP PRIVATE KEY BLOCK)-----/,
     message: 'Private key block detected.',
   },
 ];
@@ -193,23 +197,23 @@ const NEUTRAL_PACKAGE_RULES = [
     allow: (relPath) => relPath === 'packages/theme/components.json',
   },
   {
-    regex: new RegExp(`\\b${escapeRegex(SWITCHER_SYMBOL)}\\b`),
+    regex: new RegExp(`(?<![A-Za-z0-9])${escapeRegex(SWITCHER_SYMBOL)}(?![A-Za-z0-9])`),
     message: `Forbidden ${SWITCHER_SYMBOL} reference inside neutral package.`,
   },
   {
-    regex: new RegExp(`\\b${escapeRegex(BRAND_SPEC_ID)}\\b`),
+    regex: new RegExp(`(?<![A-Za-z0-9])${escapeRegex(BRAND_SPEC_ID)}(?![A-Za-z0-9])`),
     message: `Forbidden ${BRAND_SPEC_ID} brand marker inside neutral package.`,
   },
   {
-    regex: new RegExp(`\\b${escapeRegex(PRIVATE_INQUEST)}\\b`, 'i'),
+    regex: new RegExp(`(?<![A-Za-z0-9])${escapeRegex(PRIVATE_INQUEST)}(?![A-Za-z0-9])`, 'i'),
     message: `Forbidden ${PRIVATE_INQUEST} reference inside neutral package.`,
   },
   {
-    regex: new RegExp(`\\b${escapeRegex(PRIVATE_CONTROL)}\\b`, 'i'),
+    regex: new RegExp(`(?<![A-Za-z0-9])${escapeRegex(PRIVATE_CONTROL)}(?![A-Za-z0-9])`, 'i'),
     message: `Forbidden ${PRIVATE_CONTROL} reference inside neutral package.`,
   },
   {
-    regex: new RegExp(`\\bid\\.${escapeRegex(JUDEX_DOMAIN)}\\b`, 'i'),
+    regex: new RegExp(`(?<![A-Za-z0-9])id\\.${escapeRegex(JUDEX_DOMAIN)}(?![A-Za-z0-9])`, 'i'),
     message: `Forbidden id.${JUDEX_DOMAIN} reference inside neutral package.`,
   },
 ];
@@ -249,7 +253,7 @@ function scanLines(relPath, lines, rules, violations) {
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
     for (const rule of rules) {
-      if (rule.allow?.(relPath)) {
+      if (rule.allow?.(relPath, line)) {
         continue;
       }
       if (rule.regex.test(line)) {
@@ -276,7 +280,7 @@ export function verifyHygiene(rootDir = REPO_ROOT) {
 
   for (const relPath of trackedFiles) {
     for (const rule of TRACKED_PATH_RULES) {
-      if (rule.regex.test(relPath) && !rule.allow?.(relPath)) {
+      if (rule.regex.test(relPath) && !rule.allow?.(relPath, relPath)) {
         violations.push(`${relPath}: ${rule.message}`);
       }
     }
@@ -298,10 +302,7 @@ export function verifyHygiene(rootDir = REPO_ROOT) {
       scanLines(relPath, lines, MANIFEST_WORKSPACE_REF_RULES, violations);
     }
 
-    if (!PRIVATE_PATTERN_ALLOWLIST.has(relPath)) {
-      scanLines(relPath, lines, PRIVATE_REF_RULES, violations);
-    }
-
+    scanLines(relPath, lines, PRIVATE_REF_RULES, violations);
     scanLines(relPath, lines, LOCAL_PATH_RULES, violations);
     scanLines(relPath, lines, SECRET_RULES, violations);
 
