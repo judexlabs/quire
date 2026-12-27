@@ -19,6 +19,7 @@ export {
   type VirtualModuleState,
 } from './virtual-modules.ts';
 export { createQuireVitePlugin } from './vite-plugin.ts';
+export { createQuireDepResolverPlugin, createQuireViteRuntime } from './vite-runtime.ts';
 export {
   dispatchApiRequest,
   matchApiRoute,

@@ -1,0 +1,21 @@
+{
+  "name": "example-l1-app-shell",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "quire build",
+    "check": "quire check",
+    "dev": "quire dev",
+    "preview": "quire preview"
+  },
+  "dependencies": {
+    "@judexlabs/quire": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0"
+  }
+}

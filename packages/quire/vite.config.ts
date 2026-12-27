@@ -2,7 +2,7 @@ import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
   pack: {
-    entry: ['src/index.ts', 'src/theme.ts', 'src/core.ts'],
+    entry: ['src/index.ts', 'src/theme.ts', 'src/core.ts', 'src/cli.ts'],
     format: ['esm'],
     dts: true,
     clean: true,
