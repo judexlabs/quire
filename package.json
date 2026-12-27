@@ -13,6 +13,7 @@
     "docs:preview": "pnpm --filter @judexlabs/quire-docs preview",
     "format": "vp fmt",
     "lint": "vp check --deny-warnings",
+    "sync:rubric": "node scripts/sync-rubric.ts",
     "test": "vp test"
   },
   "devDependencies": {

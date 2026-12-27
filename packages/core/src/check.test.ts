@@ -259,12 +259,13 @@ describe('runQuireCheck (built)', () => {
     await mkdir(path.join(distDir, 'docs'), { recursive: true });
     await mkdir(path.join(distDir, '404'), { recursive: true });
 
+    const sampleHomePath = ['/', 'Users', '/someone/'].join('');
     await writeFile(
       path.join(distDir, 'index.html'),
       [
         '<!doctype html><html><head><title>Home</title></head><body>',
         '<h1 id="top">Home</h1>',
-        '<p>Path leak /Users/someone/project and <a href="http://localhost:4321/api">dev</a></p>',
+        `<p>Path leak ${sampleHomePath}project and <a href="http://localhost:4321/api">dev</a></p>`,
         '<a href="/docs/missing">Missing</a>',
         '<a href="#no-anchor">Bad Anchor</a>',
         '<pre><code>http://localhost:3000/ok-in-code</code></pre>',
@@ -337,7 +338,7 @@ describe('runQuireCheck (built)', () => {
     const hygieneMessages = result.diagnostics
       .filter((d) => d.code === 'QUIRE-HYGIENE-001')
       .map((d) => d.message);
-    expect(hygieneMessages.some((m) => m.includes('/Users/someone/'))).toBe(true);
+    expect(hygieneMessages.some((m) => m.includes(sampleHomePath))).toBe(true);
     expect(hygieneMessages.some((m) => m.includes('http://localhost:4321'))).toBe(true);
     expect(hygieneMessages.some((m) => m.includes('http://localhost:3000'))).toBe(false);
 

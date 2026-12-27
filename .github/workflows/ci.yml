@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - release
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, Check, Test & Docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.30.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages
+        run: pnpm build
+
+      - name: Run format, lint, typecheck, and tests
+        run: pnpm check
+
+      - name: Run test suite
+        run: pnpm test
+
+      - name: Verify public repository hygiene
+        run: node tools/verify-hygiene.mjs
+
+      - name: Build dogfooded docs portal
+        run: pnpm docs:build
+
+      - name: Check dogfooded docs portal
+        run: pnpm docs:check
