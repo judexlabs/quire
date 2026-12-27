@@ -52,6 +52,7 @@ export default defineConfig({
       {
         files: [
           'packages/quire/src/index.ts',
+          'packages/quire/src/server.ts',
           'packages/quire/src/theme.ts',
           'packages/quire/src/core.ts',
         ],
@@ -99,6 +100,13 @@ export default defineConfig({
           name: 'quire',
           environment: 'node',
           include: ['packages/quire/src/**/*.test.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'adapters',
+          environment: 'node',
+          include: ['packages/adapter-*/src/**/*.test.ts'],
         },
       },
       {

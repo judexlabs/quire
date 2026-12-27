@@ -103,7 +103,16 @@ function toolTextResult(text: string, isError = false): Record<string, unknown> 
 }
 
 function normalizeLookupPath(value: string): string {
-  const clean = value.split(/[?#]/)[0]?.trim() ?? '';
+  const trimmed = value.trim();
+  let pathname = trimmed;
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      pathname = new URL(trimmed).pathname;
+    } catch {
+      pathname = trimmed;
+    }
+  }
+  const clean = pathname.split(/[?#]/)[0]?.trim() ?? '';
   if (clean === '' || clean === '/') {
     return '/';
   }

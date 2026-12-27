@@ -53,6 +53,7 @@ export function renderServerEntryFile(options: {
   readonly config: ResolvedQuireConfig;
   readonly apiRoutes: readonly ShellApiSpec[];
   readonly routeToMirrorPath: Readonly<Record<string, string>>;
+  readonly workerEntry?: string;
 }): string {
   const imports = options.apiRoutes.map(
     (api, index) =>
@@ -74,10 +75,24 @@ export function renderServerEntryFile(options: {
     },
     data: options.config.data,
   };
+  const workerImportLine =
+    options.workerEntry !== undefined
+      ? `import { createWorkerFallback } from ${JSON.stringify(
+          path.isAbsolute(options.workerEntry)
+            ? toRelativeImport(options.serverFilePath, options.workerEntry)
+            : options.workerEntry,
+        )};`
+      : undefined;
+  const fallbackLine =
+    options.workerEntry !== undefined
+      ? '  fallback: createWorkerFallback((request) => startServerEntry.fetch(request)),'
+      : '  fallback: async (request) => startServerEntry.fetch(request),';
 
   return [
-    "import { createQuireServerHandler } from '@judexlabs/quire';",
+    "import { createQuireServerHandler } from '@judexlabs/quire/server';",
     "import startServerEntry from '@tanstack/react-start/server-entry';",
+    ...(workerImportLine !== undefined ? [workerImportLine] : []),
+    "import { markdownMirrors, mcpIndex } from './ai-runtime.js';",
     ...imports,
     '',
     `const serverConfig = ${JSON.stringify(serverConfig, null, 2)};`,
@@ -90,7 +105,9 @@ export function renderServerEntryFile(options: {
     '  config: serverConfig,',
     '  apiRoutes,',
     '  routeToMirrorPath,',
-    '  fallback: async (request) => startServerEntry.fetch(request),',
+    '  markdownMirrors,',
+    '  ...(mcpIndex !== null ? { mcpIndex } : {}),',
+    fallbackLine,
     '});',
     '',
   ].join('\n');

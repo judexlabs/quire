@@ -154,10 +154,21 @@ export async function runQuireBuild(options?: QuireBuildOptions): Promise<void> 
   const distDir = path.join(config.rootDir, 'dist');
   await rm(distDir, { recursive: true, force: true });
 
+  const markdownMirrors: Record<string, string> = {};
+  for (const [artifactPath, content] of aiOutputs.files.entries()) {
+    if (artifactPath.endsWith('.md')) {
+      markdownMirrors[artifactPath] = content;
+    }
+  }
+
   const shell = await generateQuireShell(config, {
     docs: scanned.docs,
     sidebars,
     pages,
+    aiRuntime: {
+      mcpIndex: aiOutputs.mcpIndex,
+      markdownMirrors,
+    },
     hasCustomHome,
     outDir: 'dist',
     ...(configModulePath !== undefined ? { configModulePath } : {}),
@@ -169,7 +180,10 @@ export async function runQuireBuild(options?: QuireBuildOptions): Promise<void> 
   });
   await builder.buildApp();
 
-  const staticOutDir = config.output === 'static' ? distDir : path.join(distDir, 'client');
+  const staticOutDir =
+    config.output === 'static'
+      ? distDir
+      : path.resolve(config.rootDir, config.adapter?.staticOutDir ?? path.join('dist', 'client'));
   if (config.output === 'static') {
     await promoteStaticClientDir(distDir, shell.quireDir);
   }

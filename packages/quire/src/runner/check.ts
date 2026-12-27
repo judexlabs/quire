@@ -27,7 +27,7 @@ export async function runQuireCheckCommand(options?: QuireCheckCommandOptions): 
     const distDir =
       config.output === 'static'
         ? path.join(config.rootDir, 'dist')
-        : path.join(config.rootDir, 'dist', 'client');
+        : path.resolve(config.rootDir, config.adapter?.staticOutDir ?? path.join('dist', 'client'));
     result = await runQuireCheck(config, {
       mode,
       distDir,

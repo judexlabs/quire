@@ -1,0 +1,49 @@
+{
+  "name": "@judexlabs/quire-adapter-node",
+  "version": "0.1.0",
+  "description": "Node.js server adapter for Quire powered by Nitro.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/judexlabs/quire.git",
+    "directory": "packages/adapter-node"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./static-fallback": {
+      "types": "./dist/static-fallback.d.ts",
+      "import": "./dist/static-fallback.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "cd ../.. && vp pack -W packages/adapter-node",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "nitro": "^3.0.26122300"
+  },
+  "devDependencies": {
+    "@judexlabs/quire": "workspace:*"
+  },
+  "peerDependencies": {
+    "@judexlabs/quire": ">=0.1.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

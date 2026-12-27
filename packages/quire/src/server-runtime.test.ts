@@ -25,7 +25,7 @@ const sampleMcpIndex: McpDocsIndex = {
       slug: 'guide',
       title: 'Installation Guide',
       description: 'How to install with pnpm',
-      url: '/docs/guide',
+      url: 'https://example.org/docs/guide',
       markdownPath: '/docs/guide.md',
       markdown: '# Installation Guide\n\nRun `pnpm add sample-docs` to install.\n',
       headings: [{ id: 'installation-guide', text: 'Installation Guide', depth: 1 }],

@@ -16,6 +16,7 @@ export interface QuireAdapter {
   readonly vitePlugins?: () => readonly unknown[] | Promise<readonly unknown[]>;
   readonly nitroPreset?: string;
   readonly workerEntry?: string;
+  readonly staticOutDir?: string;
   readonly checks?: readonly QuireCheckHook[];
   readonly afterBuild?: (context: QuireBuildContext) => void | Promise<void>;
 }

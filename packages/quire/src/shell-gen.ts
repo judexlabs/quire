@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   toLocalizedPath,
   type DocRecord,
+  type McpDocsIndex,
   type ResolvedQuireConfig,
   type SidebarGroup,
 } from '@judexlabs/quire-core';
@@ -27,11 +28,17 @@ import {
   renderRouterFile,
 } from './shell-templates.ts';
 
+export interface ShellAiRuntime {
+  readonly mcpIndex: McpDocsIndex;
+  readonly markdownMirrors: Readonly<Record<string, string>>;
+}
+
 export interface ShellScanInput {
   readonly docs: readonly DocRecord[];
   readonly sidebars: Readonly<Record<string, readonly SidebarGroup[]>>;
   readonly pages?: readonly ShellPageSpec[];
   readonly apiRoutes?: readonly ShellApiSpec[];
+  readonly aiRuntime?: ShellAiRuntime;
   readonly hasCustomHome?: boolean;
   readonly outDir?: string;
   readonly configModulePath?: string;
@@ -338,6 +345,15 @@ export async function generateQuireShell(
         }),
       );
     }
+    const aiRuntimePath = path.join(quireDir, 'ai-runtime.js');
+    await writeTextFile(
+      aiRuntimePath,
+      [
+        `export const mcpIndex = ${JSON.stringify(scan.aiRuntime?.mcpIndex ?? null)};`,
+        `export const markdownMirrors = ${JSON.stringify(scan.aiRuntime?.markdownMirrors ?? {})};`,
+        '',
+      ].join('\n'),
+    );
     const serverFilePath = path.join(quireDir, 'server.ts');
     await writeTextFile(
       serverFilePath,
@@ -346,9 +362,13 @@ export async function generateQuireShell(
         config,
         apiRoutes,
         routeToMirrorPath,
+        ...(config.adapter?.workerEntry !== undefined
+          ? { workerEntry: config.adapter.workerEntry }
+          : {}),
       }),
     );
   } else {
+    await rm(path.join(quireDir, 'ai-runtime.js'), { force: true });
     await rm(path.join(quireDir, 'server.ts'), { force: true });
   }
 

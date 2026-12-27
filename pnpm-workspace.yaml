@@ -2,5 +2,8 @@ packages:
   - 'packages/*'
   - 'apps/*'
   - 'examples/*'
+allowBuilds:
+  esbuild: true
+  workerd: true
 minimumReleaseAgeExclude:
   - '@judexlabs/remand-lint@0.1.2'

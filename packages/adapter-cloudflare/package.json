@@ -1,0 +1,50 @@
+{
+  "name": "@judexlabs/quire-adapter-cloudflare",
+  "version": "0.1.0",
+  "description": "Cloudflare Workers server adapter for Quire.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/judexlabs/quire.git",
+    "directory": "packages/adapter-cloudflare"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./worker-entry": {
+      "types": "./dist/worker-entry.d.ts",
+      "import": "./dist/worker-entry.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "cd ../.. && vp pack -W packages/adapter-cloudflare",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cloudflare/vite-plugin": "~1.72.4",
+    "wrangler": "^4.176.1"
+  },
+  "devDependencies": {
+    "@judexlabs/quire": "workspace:*"
+  },
+  "peerDependencies": {
+    "@judexlabs/quire": ">=0.1.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
