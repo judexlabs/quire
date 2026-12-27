@@ -44,6 +44,18 @@ export default defineConfig({
         },
       },
       {
+        files: ['packages/theme/src/index.ts'],
+        rules: {
+          'remand-lint/max-exports-per-module': ['error', { max: 180 }],
+        },
+      },
+      {
+        files: ['packages/theme/src/ui/*.tsx'],
+        rules: {
+          'remand-lint/max-exports-per-module': 'off',
+        },
+      },
+      {
         files: ['**/*.test.{ts,tsx}'],
         rules: {
           'remand-lint/no-double-type-assertion': 'off',
@@ -63,6 +75,20 @@ export default defineConfig({
           name: 'core',
           environment: 'node',
           include: ['packages/core/src/**/*.test.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'theme',
+          environment: 'jsdom',
+          include: ['packages/theme/src/**/*.test.{ts,tsx}'],
+        },
+      },
+      {
+        test: {
+          name: 'scripts',
+          environment: 'node',
+          include: ['scripts/**/*.test.ts'],
         },
       },
     ],

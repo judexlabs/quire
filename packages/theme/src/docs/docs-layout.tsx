@@ -1,0 +1,230 @@
+'use client';
+
+import { MenuIcon, XIcon } from 'lucide-react';
+import type { HTMLAttributes, MouseEvent, ReactElement, ReactNode } from 'react';
+import { DocsToc, type DocsTocEntry } from './docs-toc.tsx';
+import { Button } from '../ui/button.tsx';
+import { ScrollArea } from '../ui/scroll-area.tsx';
+import { Separator } from '../ui/separator.tsx';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '../ui/sheet.tsx';
+import { useControllableOpen } from '../lib/motion.ts';
+import { cn } from '../lib/utils.ts';
+
+export interface DocsLayoutLabels {
+  readonly openNavigation?: string;
+  readonly closeNavigation?: string;
+  readonly sidebarTitle?: string;
+  readonly tocTitle?: string;
+}
+
+export interface DocsLayoutProps {
+  readonly title: string;
+  readonly description?: string;
+  readonly headerActions?: ReactNode;
+  readonly prose?: boolean;
+  readonly contentWidth?: 'prose' | 'wide';
+  readonly toc: readonly DocsTocEntry[];
+  readonly sidebar: ReactNode;
+  readonly breadcrumbs?: ReactNode;
+  readonly pagination?: ReactNode;
+  readonly mobileHeaderTitle?: string;
+  readonly mobileSheetTopSlot?: ReactNode;
+  readonly mobileSheetFooterSlot?: ReactNode;
+  readonly mobileNavOpen?: boolean;
+  readonly onMobileNavOpenChange?: (open: boolean) => void;
+  readonly hideMobileBar?: boolean;
+  readonly articleMetaProps?: HTMLAttributes<HTMLElement> &
+    Readonly<Record<`data-${string}`, string | undefined>>;
+  readonly footerSlot?: ReactNode;
+  readonly labels?: DocsLayoutLabels;
+  readonly children: ReactNode;
+}
+
+const DEFAULT_LABELS = {
+  openNavigation: 'Open navigation',
+  closeNavigation: 'Close navigation',
+  sidebarTitle: 'Documentation navigation',
+  tocTitle: 'On this page',
+} as const;
+
+export function DocsLayout({
+  title,
+  description,
+  headerActions,
+  prose = true,
+  contentWidth = 'prose',
+  toc,
+  sidebar,
+  breadcrumbs,
+  pagination,
+  mobileHeaderTitle,
+  mobileSheetTopSlot,
+  mobileSheetFooterSlot,
+  mobileNavOpen,
+  onMobileNavOpenChange,
+  hideMobileBar = false,
+  articleMetaProps,
+  footerSlot,
+  labels,
+  children,
+}: DocsLayoutProps): ReactElement {
+  const [currentMobileNavOpen, setMobileNavOpen] = useControllableOpen({
+    open: mobileNavOpen,
+    defaultOpen: false,
+    onOpenChange: onMobileNavOpenChange,
+  });
+  const hasToc = toc.length > 0;
+  const openNavigationLabel = labels?.openNavigation ?? DEFAULT_LABELS.openNavigation;
+  const closeNavigationLabel = labels?.closeNavigation ?? DEFAULT_LABELS.closeNavigation;
+  const sidebarTitle = labels?.sidebarTitle ?? DEFAULT_LABELS.sidebarTitle;
+  const tocTitle = labels?.tocTitle ?? DEFAULT_LABELS.tocTitle;
+
+  const handleMobileSheetClick = (event: MouseEvent<HTMLDivElement>): void => {
+    if (event.target instanceof Element && event.target.closest('a') !== null) {
+      setMobileNavOpen(false);
+    }
+  };
+
+  return (
+    <div
+      data-slot="docs-layout"
+      className={cn(
+        'mx-auto w-full max-w-[88rem] flex-1 px-4 sm:px-6 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10',
+        hasToc && 'xl:grid-cols-[240px_minmax(0,1fr)_220px] xl:gap-12',
+      )}
+    >
+      <Sheet open={currentMobileNavOpen} onOpenChange={setMobileNavOpen}>
+        {!hideMobileBar ? (
+          <div
+            data-pagefind-ignore
+            className="flex items-center justify-between gap-2 border-b border-border py-2.5 lg:hidden"
+          >
+            <SheetTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={`${openNavigationLabel}: ${mobileHeaderTitle ?? sidebarTitle}`}
+                  className="gap-2"
+                />
+              }
+            >
+              <MenuIcon className="size-4" aria-hidden="true" />
+              <span>{mobileHeaderTitle ?? sidebarTitle}</span>
+            </SheetTrigger>
+          </div>
+        ) : null}
+        <SheetContent
+          side="left"
+          showCloseButton={false}
+          swipeToDismiss
+          data-pagefind-ignore
+          className="w-[min(86%,19rem)] max-w-[19rem] gap-0 p-0"
+        >
+          <SheetHeader className="flex-row items-center justify-between gap-2 border-b border-border px-4 py-3">
+            <SheetTitle className="font-mono text-[0.6875rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+              {sidebarTitle}
+            </SheetTitle>
+            <SheetClose
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={closeNavigationLabel}
+                />
+              }
+            >
+              <XIcon className="size-4" aria-hidden="true" />
+            </SheetClose>
+          </SheetHeader>
+
+          {mobileSheetTopSlot !== undefined ? (
+            <div className="border-b border-border px-4 py-3" onClick={handleMobileSheetClick}>
+              {mobileSheetTopSlot}
+            </div>
+          ) : null}
+
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="px-4 py-5" onClick={handleMobileSheetClick}>
+              {sidebar}
+            </div>
+          </ScrollArea>
+
+          {mobileSheetFooterSlot !== undefined ? (
+            <>
+              <Separator />
+              <div className="px-4 py-3" onClick={handleMobileSheetClick}>
+                {mobileSheetFooterSlot}
+              </div>
+            </>
+          ) : null}
+        </SheetContent>
+      </Sheet>
+
+      <aside data-pagefind-ignore className="hidden lg:block">
+        <div className="sticky top-14 h-[calc(100vh-3.5rem)]">
+          <ScrollArea className="h-full">
+            <div className="py-10 pr-3">{sidebar}</div>
+          </ScrollArea>
+        </div>
+      </aside>
+
+      <div className="min-w-0 py-8 sm:py-10 lg:py-12">
+        <div
+          className={cn('mx-auto w-full', contentWidth === 'wide' ? 'max-w-4xl' : 'max-w-[68ch]')}
+        >
+          {breadcrumbs}
+          <DocsToc entries={toc} variant="mobile" title={tocTitle} />
+
+          <article data-pagefind-body {...articleMetaProps}>
+            <header className="mb-8 border-b border-border pb-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.2] font-semibold tracking-[-0.025em] text-foreground text-balance">
+                    {title}
+                  </h1>
+                  {description !== undefined && description.length > 0 ? (
+                    <p className="mt-3 text-[1.0625rem] leading-[1.65] text-muted-foreground text-pretty">
+                      {description}
+                    </p>
+                  ) : null}
+                </div>
+                {headerActions !== undefined ? (
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">{headerActions}</div>
+                ) : null}
+              </div>
+            </header>
+
+            {prose ? <div className="rubric-prose">{children}</div> : children}
+          </article>
+
+          <div data-pagefind-ignore>
+            {pagination}
+            {footerSlot}
+          </div>
+        </div>
+      </div>
+
+      {hasToc ? (
+        <aside data-pagefind-ignore className="hidden xl:block">
+          <div className="sticky top-14 h-[calc(100vh-3.5rem)]">
+            <ScrollArea className="h-full">
+              <div className="py-12 pr-2">
+                <DocsToc entries={toc} variant="desktop" title={tocTitle} />
+              </div>
+            </ScrollArea>
+          </div>
+        </aside>
+      ) : null}
+    </div>
+  );
+}
