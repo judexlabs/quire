@@ -38,11 +38,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isQuireConfigCandidate(value: unknown): value is QuireConfig {
-  if (!isRecord(value)) {
-    return false;
-  }
-  const site = value['site'];
-  return isRecord(site) && typeof site['title'] === 'string' && site['title'].length > 0;
+  return isRecord(value);
 }
 
 export function findQuireConfigFile(rootDir: string): string | undefined {
@@ -159,16 +155,20 @@ export async function loadQuireProject(
       );
     }
     const candidate = isRecord(loaded) ? (loaded['default'] ?? loaded['config']) : undefined;
-    if (!isRecord(candidate) || !isQuireConfigCandidate(candidate)) {
+    if (!isQuireConfigCandidate(candidate)) {
       throw new QuireConfigError(
         'QUIRE-CFG-003',
-        `${path.basename(configModulePath)} must default-export a Quire config object with site.title.`,
+        `${path.basename(configModulePath)} must default-export a Quire config object.`,
       );
     }
     rawConfig = candidate;
   }
 
-  const hasCustomHome = detectHasCustomHome(resolvedRoot, rawConfig?.pages?.dir);
+  const rawPagesDir =
+    rawConfig !== undefined && isRecord(rawConfig.pages) && typeof rawConfig.pages.dir === 'string'
+      ? rawConfig.pages.dir
+      : undefined;
+  const hasCustomHome = detectHasCustomHome(resolvedRoot, rawPagesDir);
   const resolved = await resolveQuireConfig(rawConfig, resolvedRoot, { hasCustomHome });
   const config: ResolvedQuireConfig =
     options?.base !== undefined

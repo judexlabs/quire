@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -160,7 +161,6 @@ afterEach(async () => {
 
 describe('quire CLI static builds & checks', () => {
   let l0BuildResult: CliRunResult;
-  let l0FirstCssName = '';
 
   beforeAll(async () => {
     l0BuildResult = await runCli(L0_DIR, ['build']);
@@ -199,10 +199,10 @@ describe('quire CLI static builds & checks', () => {
     const cssFilesOnDisk = (await readdir(assetsDir)).filter((name) => name.endsWith('.css'));
     expect(cssFilesOnDisk.length).toBe(1);
 
-    l0FirstCssName = cssFilesOnDisk[0] ?? '';
-    expect(stylesheets.some((href) => href.endsWith(`/assets/${l0FirstCssName}`))).toBe(true);
+    const cssName = cssFilesOnDisk[0] ?? '';
+    expect(stylesheets.some((href) => href.endsWith(`/assets/${cssName}`))).toBe(true);
 
-    const cssContent = await readFile(path.join(assetsDir, l0FirstCssName), 'utf8');
+    const cssContent = await readFile(path.join(assetsDir, cssName), 'utf8');
     expect(cssContent).toMatch(/0?\.29em/);
     expect(cssContent).toContain('--background');
 
@@ -214,15 +214,6 @@ describe('quire CLI static builds & checks', () => {
     const parsed = JSON.parse(checkJsonResult.stdout) as { ok: boolean; errorCount: number };
     expect(parsed.ok).toBe(true);
     expect(parsed.errorCount).toBe(0);
-  });
-
-  it('produces identical CSS hash on repeat L0 build without .gitignore', async () => {
-    const rebuildResult = await runCli(L0_DIR, ['build']);
-    expect(rebuildResult.code, `${rebuildResult.stdout}\n${rebuildResult.stderr}`).toBe(0);
-    const cssFilesAfterRebuild = (await readdir(path.join(L0_DIR, 'dist/assets'))).filter((name) =>
-      name.endsWith('.css'),
-    );
-    expect(cssFilesAfterRebuild).toEqual([l0FirstCssName]);
   });
 
   it('builds L1 bilingual app-shell with --base /quire-demo/, custom MDX lowering, and passes quire check', async () => {
@@ -344,9 +335,32 @@ describe('quire CLI static builds & checks', () => {
   });
 });
 
+describe('repeat L0 build CSS hash parity', () => {
+  let firstCssFiles: string[] = [];
+
+  beforeAll(async () => {
+    const firstBuild = await runCli(L0_DIR, ['build']);
+    expect(firstBuild.code, `${firstBuild.stdout}\n${firstBuild.stderr}`).toBe(0);
+    firstCssFiles = (await readdir(path.join(L0_DIR, 'dist/assets'))).filter((name) =>
+      name.endsWith('.css'),
+    );
+  });
+
+  it('produces identical CSS hash on repeat L0 build without .gitignore', async () => {
+    const rebuildResult = await runCli(L0_DIR, ['build']);
+    expect(rebuildResult.code, `${rebuildResult.stdout}\n${rebuildResult.stderr}`).toBe(0);
+    const cssFilesAfterRebuild = (await readdir(path.join(L0_DIR, 'dist/assets'))).filter((name) =>
+      name.endsWith('.css'),
+    );
+    expect(firstCssFiles.length).toBe(1);
+    expect(cssFilesAfterRebuild).toEqual(firstCssFiles);
+  });
+});
+
 describe('quire preview server', () => {
   let child: ChildProcess | undefined;
   let baseUrl = '';
+  let port = 0;
 
   beforeAll(async () => {
     const buildResult = await runCli(L0_DIR, ['build']);
@@ -359,14 +373,15 @@ describe('quire preview server', () => {
     });
     const waiter = createLineWaiter(child);
     const match = await waiter.waitFor(/http:\/\/127\.0\.0\.1:(\d+)/);
-    baseUrl = `http://127.0.0.1:${match[1] ?? ''}`;
+    port = Number.parseInt(match[1] ?? '0', 10);
+    baseUrl = `http://127.0.0.1:${port}`;
   });
 
   afterAll(async () => {
     await stopChild(child);
   });
 
-  it('serves built L0 static dist including 404.html', async () => {
+  it('serves built L0 static dist including 404.html and rejects malformed URLs with 400', async () => {
     const home = await fetch(`${baseUrl}/`);
     expect(home.status).toBe(200);
     expect(await home.text()).toContain('Welcome to L0 Docs');
@@ -378,20 +393,44 @@ describe('quire preview server', () => {
     const missing = await fetch(`${baseUrl}/does-not-exist`);
     expect(missing.status).toBe(404);
     expect(await missing.text()).toContain('<!DOCTYPE html');
+
+    const rawResponse = await new Promise<string>((resolve, reject) => {
+      const socket = net.createConnection({ host: '127.0.0.1', port }, () => {
+        socket.write(
+          'GET http://[invalid HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n',
+        );
+      });
+      let data = '';
+      socket.on('data', (chunk: Buffer) => {
+        data += chunk.toString('utf8');
+      });
+      socket.on('end', () => resolve(data));
+      socket.on('error', reject);
+    });
+    expect(rawResponse).toMatch(/^HTTP\/1\.1 400\b/);
+    expect(rawResponse.toLowerCase()).toContain('x-content-type-options: nosniff');
+    expect(await fetch(`${baseUrl}/`).then((res) => res.status)).toBe(200);
   });
 });
 
 describe('quire dev HMR server', () => {
-  const guidePath = path.join(L0_DIR, 'docs/guide.mdx');
+  let workDir = '';
+  let guidePath = '';
   let originalGuide = '';
   let child: ChildProcess | undefined;
   let waiter: ReturnType<typeof createLineWaiter> | undefined;
   let baseUrl = '';
 
   beforeAll(async () => {
+    workDir = await mkdtemp(path.join(os.tmpdir(), 'quire-dev-hmr-'));
+    await cp(path.join(L0_DIR, 'package.json'), path.join(workDir, 'package.json'));
+    await cp(path.join(L0_DIR, 'docs'), path.join(workDir, 'docs'), { recursive: true });
+    await symlink(path.join(L0_DIR, 'node_modules'), path.join(workDir, 'node_modules'), 'dir');
+
+    guidePath = path.join(workDir, 'docs/guide.mdx');
     originalGuide = await readFile(guidePath, 'utf8');
     child = spawn(process.execPath, [CLI_PATH, 'dev', '--port', '0', '--host', '127.0.0.1'], {
-      cwd: L0_DIR,
+      cwd: workDir,
       env: { ...process.env, NO_COLOR: '1' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -401,13 +440,13 @@ describe('quire dev HMR server', () => {
   });
 
   afterAll(async () => {
-    if (originalGuide.length > 0) {
-      await writeFile(guidePath, originalGuide, 'utf8');
-    }
     await stopChild(child);
+    if (workDir.length > 0) {
+      await rm(workDir, { recursive: true, force: true });
+    }
   });
 
-  it('serves / and /guide and reflects external MDX edits live via HMR', async () => {
+  it('serves / and /guide from a temp copy and reflects external MDX edits live via HMR', async () => {
     const home = await fetch(`${baseUrl}/`, { headers: { accept: 'text/html' } });
     expect(home.status).toBe(200);
     expect(await home.text()).toContain('Welcome to L0 Docs');

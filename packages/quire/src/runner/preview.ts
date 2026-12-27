@@ -127,35 +127,51 @@ export async function runQuirePreview(options?: QuirePreviewOptions): Promise<vo
   }
 
   const server = http.createServer((req, res) => {
+    const headers: Record<string, string> = {};
+    if (config.server.securityHeaders) {
+      headers['x-content-type-options'] = 'nosniff';
+      headers['x-frame-options'] = 'DENY';
+      headers['referrer-policy'] = 'strict-origin-when-cross-origin';
+    }
     void (async () => {
-      const rawUrl = new URL(req.url ?? '/', `http://${host}:${port}`);
-      const relativePathname = stripBasePrefix(rawUrl.pathname, config.site.base);
-      const headers: Record<string, string> = {};
-      if (config.server.securityHeaders) {
-        headers['x-content-type-options'] = 'nosniff';
-        headers['x-frame-options'] = 'DENY';
-        headers['referrer-policy'] = 'strict-origin-when-cross-origin';
-      }
+      try {
+        let rawUrl: URL;
+        try {
+          rawUrl = new URL(req.url ?? '/', `http://${host}:${port}`);
+        } catch {
+          res.writeHead(400, { ...headers, 'content-type': 'text/plain; charset=utf-8' });
+          res.end(req.method === 'HEAD' ? undefined : 'Bad Request');
+          return;
+        }
 
-      const filePath =
-        relativePathname !== null ? await resolveStaticFile(distDir, relativePathname) : undefined;
-      if (filePath !== undefined) {
-        const body = await readFile(filePath);
-        res.writeHead(200, { ...headers, 'content-type': mimeTypeFor(filePath) });
-        res.end(req.method === 'HEAD' ? undefined : body);
-        return;
-      }
+        const relativePathname = stripBasePrefix(rawUrl.pathname, config.site.base);
+        const filePath =
+          relativePathname !== null
+            ? await resolveStaticFile(distDir, relativePathname)
+            : undefined;
+        if (filePath !== undefined) {
+          const body = await readFile(filePath);
+          res.writeHead(200, { ...headers, 'content-type': mimeTypeFor(filePath) });
+          res.end(req.method === 'HEAD' ? undefined : body);
+          return;
+        }
 
-      const notFoundPath = path.join(distDir, '404.html');
-      if (existsSync(notFoundPath)) {
-        const body = await readFile(notFoundPath);
-        res.writeHead(404, { ...headers, 'content-type': 'text/html; charset=utf-8' });
-        res.end(req.method === 'HEAD' ? undefined : body);
-        return;
-      }
+        const notFoundPath = path.join(distDir, '404.html');
+        if (existsSync(notFoundPath)) {
+          const body = await readFile(notFoundPath);
+          res.writeHead(404, { ...headers, 'content-type': 'text/html; charset=utf-8' });
+          res.end(req.method === 'HEAD' ? undefined : body);
+          return;
+        }
 
-      res.writeHead(404, { ...headers, 'content-type': 'text/plain; charset=utf-8' });
-      res.end(req.method === 'HEAD' ? undefined : 'Not Found');
+        res.writeHead(404, { ...headers, 'content-type': 'text/plain; charset=utf-8' });
+        res.end(req.method === 'HEAD' ? undefined : 'Not Found');
+      } catch {
+        if (!res.headersSent) {
+          res.writeHead(500, { ...headers, 'content-type': 'text/plain; charset=utf-8' });
+        }
+        res.end(res.headersSent || req.method === 'HEAD' ? undefined : 'Internal Server Error');
+      }
     })();
   });
 

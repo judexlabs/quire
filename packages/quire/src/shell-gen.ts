@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   toLocalizedPath,
@@ -177,6 +177,21 @@ function serializeRuntimeConfig(config: ResolvedQuireConfig): Record<string, unk
   };
 }
 
+let configRevisionCounter = 0;
+
+async function computeConfigRevision(configModulePath: string | undefined): Promise<string> {
+  configRevisionCounter += 1;
+  if (configModulePath !== undefined) {
+    try {
+      const info = await stat(configModulePath);
+      return `${info.mtimeMs}-${configRevisionCounter}`;
+    } catch {
+      return `missing-${configRevisionCounter}`;
+    }
+  }
+  return `inline-${configRevisionCounter}`;
+}
+
 /**
  * Generates the hidden `.quire/` TanStack Start shell, Tailwind v4 `entry.css`,
  * virtual-module runtime state, routes, optional L2 API/server entry, and
@@ -346,12 +361,14 @@ export async function generateQuireShell(
 
   const hasCustomHome =
     scan.hasCustomHome ?? pages.some((page) => normalizeRoutePath(page.routePath) === '/');
+  const configRevision = await computeConfigRevision(scan.configModulePath);
 
   await writeTextFile(
     path.join(quireDir, 'runtime-state.json'),
     `${JSON.stringify(
       {
         config: serializeRuntimeConfig(config),
+        configRevision,
         hasCustomHome,
         runtime: {
           docs: strippedDocs,

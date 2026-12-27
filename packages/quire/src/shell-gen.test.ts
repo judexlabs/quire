@@ -475,6 +475,9 @@ describe('Fix Round 1 regressions', () => {
     expect(viteConfig).toContain('resolveQuireConfig');
     expect(viteConfig).toContain('mergeConfig');
     expect(viteConfig).toContain('quire.config.ts');
+    expect(viteConfig).toContain("configUrl.searchParams.set('quire'");
+    expect(viteConfig).toContain('stripPluginData');
+    expect(viteConfig).toContain('data: state.runtime.data');
     expect(viteConfig).toContain('createMdxOptions(resolvedConfig)');
     expect(viteConfig).toContain('...resolvedConfig.vitePlugins');
     expect(viteConfig).toContain('state.hasCustomHome');
@@ -482,8 +485,9 @@ describe('Fix Round 1 regressions', () => {
 
     const runtimeState = JSON.parse(
       await readFile(path.join(result.quireDir, 'runtime-state.json'), 'utf8'),
-    ) as { readonly hasCustomHome: boolean };
+    ) as { readonly hasCustomHome: boolean; readonly configRevision?: string };
     expect(runtimeState.hasCustomHome).toBe(false);
+    expect(runtimeState.configRevision).toBeTruthy();
   });
 
   it('splits pathname, query search params, and hash fragment in generated QuireRouterLink and navigate', async () => {
