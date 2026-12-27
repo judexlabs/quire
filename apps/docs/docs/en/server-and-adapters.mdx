@@ -1,0 +1,84 @@
+---
+title: Server & Adapters
+description: 'Run Quire in L2 server mode with portable Web Fetch API routes, Accept: text/markdown negotiation, read-only /mcp, and four platform adapters.'
+order: 6
+sidebarLabel: Server & Adapters
+---
+
+# Server & Adapters
+
+Setting `output: 'server'` with an adapter wraps your prerendered static assets in Quire's portable Web Fetch runtime (`createQuireServerHandler`). Request handling runs in a strict order:
+
+1. **Redirects** — `server.redirects` rules and canonical `trailingSlash` normalization (excluding `POST /mcp`).
+2. **Read-only `/mcp`** — JSON-RPC 2.0 Streamable HTTP handler when `server.mcp` is enabled.
+3. **API routes (`src/api/*`)** — file-based Web Fetch handlers receiving `{ params, url, env, waitUntil, data }`.
+4. **`Accept: text/markdown` negotiation** — returns the precomputed Markdown mirror with `Content-Type: text/markdown; charset=utf-8` and `Vary: Accept` (ignoring browser wildcard fallbacks and honoring `q=0`).
+5. **Platform fallback** — serves prerendered static assets (including `env.ASSETS` on Cloudflare) or SSR.
+
+When `server.securityHeaders` is `true` (default), every response includes `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY`.
+
+## Adapter Matrix
+
+Live comparison generated from workspace package metadata (`<AdapterMatrix />`):
+
+<AdapterMatrix />
+
+## Cloudflare Workers Configuration
+
+This portal deploys via `@judexlabs/quire-adapter-cloudflare` with `wrangler.jsonc`. The adapter's check hook emits `QUIRE-CF-001` if any required setting is missing:
+
+```jsonc
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "judexlabs-quire",
+  "main": ".quire/server.ts",
+  "compatibility_date": "2026-12-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "quire.judexlabs.com", "custom_domain": true }],
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash",
+    "run_worker_first": ["/api/*", "/mcp", "/docs", "/docs/*", "/zh-cn/docs", "/zh-cn/docs/*"],
+  },
+}
+```
+
+<Aside type="caution" title="Include every localized docs prefix">
+  When `i18n` and `server.markdownNegotiation` are both enabled, `assets.run_worker_first` must list
+  every non-default locale prefix (for example `/zh-cn/docs` and `/zh-cn/docs/*`) so `Accept:
+  text/markdown` requests hit the Worker before static HTML assets.
+</Aside>
+
+## Read-Only `/mcp` Endpoint
+
+`POST /mcp` exposes three strictly read-only tools backed by the build-time `mcp-index.json` snapshot:
+
+| Tool          | Arguments                             | Output                                                           |
+| ------------- | ------------------------------------- | ---------------------------------------------------------------- |
+| `list_pages`  | `locale?`                             | JSON list of `{ locale, title, description, url, markdownPath }` |
+| `read_page`   | `path?`, `slug?`, `locale?`           | Lowered Markdown body for the matching page                      |
+| `search_docs` | `query`, `locale?`, `limit?` (`1–25`) | Keyword-ranked documentation matches                             |
+
+Non-`POST` requests return `405 Method Not Allowed` with `Allow: POST`. Write tools are never registered.
+
+## Web Fetch API Routes (`src/api/*`)
+
+Place files under `src/api/` exporting HTTP method functions (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`):
+
+```ts
+import type { QuireApiContext } from '@judexlabs/quire/core';
+
+export function GET(
+  _request: Request,
+  context: QuireApiContext & { readonly data: Readonly<Record<string, unknown>> },
+): Response {
+  return Response.json({
+    ok: true,
+    hasEnv: context.env !== undefined,
+    hasWaitUntil: typeof context.waitUntil === 'function',
+  });
+}
+```
+
+Dynamic `[param]` and catch-all `[...rest]` segments are matched by specificity (static > dynamic > splat). Continue to [CLI & Verification](/docs/cli-and-check) to test your Worker locally with `wrangler dev --local`.

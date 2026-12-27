@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "judexlabs-quire",
+  "main": ".quire/server.ts",
+  "compatibility_date": "2026-12-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "quire.judexlabs.com",
+      "custom_domain": true,
+    },
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+    },
+  },
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash",
+    "run_worker_first": ["/api/*", "/mcp", "/docs", "/docs/*", "/zh-cn/docs", "/zh-cn/docs/*"],
+  },
+}

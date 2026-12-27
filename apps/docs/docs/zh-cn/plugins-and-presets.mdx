@@ -1,0 +1,81 @@
+---
+title: 插件与预设
+description: 通过 QuirePlugin 接口扩展 Quire，并使用 @judexlabs/quire-preset-judex 配置 Judex Labs 官方门户。
+order: 7
+sidebarLabel: 插件与预设
+---
+
+# 插件与预设
+
+Quire 的插件契约（`QuirePlugin`）保持克制且可组合。组织预设、remark/rehype 扩展、主题插槽包与校验钩子全部建立在同一套公开接口之上，没有隐藏内部钩子。
+
+## `QuirePlugin` 接口
+
+| 字段                              | 作用                                                  |
+| --------------------------------- | ----------------------------------------------------- |
+| `name`                            | 用于诊断与调试的稳定标识                              |
+| `config`                          | 部分配置补丁对象或异步转换函数 `(config) => patch`    |
+| `remarkPlugins` / `rehypePlugins` | 在用户插件之前注入的 MDX AST 插件                     |
+| `vitePlugins`                     | 注入到生成构建中的额外 Vite 插件                      |
+| `themeSlots`                      | 主题插槽模块路径（`HeaderBrand`、`Footer` 等）        |
+| `mdxComponents`                   | React MDX 组件模块路径                                |
+| `markdownRenderers`               | 与 `mdxComponents` 配套的静态 Markdown 降级器         |
+| `tailwindSources`                 | 供 Tailwind CSS v4 `@source` 扫描的额外目录           |
+| `data`                            | 在用户 `data` 之前合并的构建期数据对象或异步工厂      |
+| `checks`                          | 由 `quire check` 执行的自定义 `QuireCheckHook`        |
+| `afterBuild`                      | 在 Vite 构建、AI/SEO 产物与 Pagefind 完成后触发的钩子 |
+
+`quire.config.ts` 中的用户配置始终优先于插件补丁。
+
+## Judex Labs 官方预设（`@judexlabs/quire-preset-judex`）
+
+版本：<QuireVersion pkg="preset-judex" />
+
+`@judexlabs/quire-preset-judex` 完全通过公开 `QuirePlugin` API 配置 Judex Labs 文档站：
+
+```ts
+import { defineConfig } from '@judexlabs/quire';
+import { judexPreset } from '@judexlabs/quire-preset-judex';
+
+export default defineConfig({
+  site: {
+    title: 'Quire',
+    url: 'https://quire.judexlabs.com',
+  },
+  plugins: [
+    judexPreset({
+      product: 'quire',
+      repoUrl: 'https://github.com/judexlabs/quire',
+    }),
+  ],
+});
+```
+
+`judexPreset` 默认提供：
+
+- **品牌与导航插槽**：在 `HeaderBrand` 渲染 `06B` Meridian Split 标识与双语 `EcosystemSwitcher`，并在 `Footer` 渲染标准双语页脚（含章程、`llms.txt`、GitHub、隐私政策与 `support@judexlabs.com`）。
+- **Tailwind 源码注册**：通过 `tailwindSources` 注册自身源码目录，确保 `EcosystemSwitcher` 与页脚样式在 `source(none)` 下稳定打包。
+- **安全响应头**：默认启用 `server.securityHeaders: true`，并在 `afterBuild` 中按需写入 Cloudflare `_headers` 文件。
+- **公开仓库卫生检查（`JUDEX-HYGIENE-001`）**：在 `quire check` 的 `source` 阶段扫描仓库，阻止内部草稿目录、环境变量与密钥文件、父目录 `file:` 依赖、私有兄弟仓库引用、内部控制面域名、本地配对凭证文件以及本机绝对主目录路径。
+
+## 编写自定义校验钩子
+
+只需在 `QuireCheckHook` 中返回 `CheckDiagnostic[]` 即可加入确定性仓库规则：
+
+```ts
+import type { QuirePlugin } from '@judexlabs/quire/core';
+
+export function noDraftBannerPlugin(): QuirePlugin {
+  return {
+    name: 'no-draft-banner',
+    checks: [
+      ({ phase }) => {
+        if (phase !== 'source') return [];
+        return [];
+      },
+    ],
+  };
+}
+```
+
+校验钩子会在 `'source'` 与 `'built'` 两个阶段调用，请通过 `context.phase` 限定执行阶段。前往 [CLI 与校验](/zh-cn/docs/cli-and-check) 查看 `quire check --json` 输出格式。

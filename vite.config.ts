@@ -129,6 +129,13 @@ export default defineConfig({
           include: ['scripts/**/*.test.ts'],
         },
       },
+      {
+        test: {
+          name: 'docs',
+          environment: 'node',
+          include: ['apps/docs/src/**/*.test.ts'],
+        },
+      },
     ],
     coverage: {
       reporter: ['text', 'html'],

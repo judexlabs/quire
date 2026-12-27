@@ -1,0 +1,113 @@
+---
+title: 快速开始
+description: 安装 Quire，并从零配置 L0 目录逐步演进至双语 L1 外壳或 L2 服务端部署。
+order: 2
+sidebarLabel: 快速开始
+---
+
+# 快速开始
+
+Quire 需要 **Node.js 24+**（`>=24.0.0`）与 **React 19+**。当前版本：<QuireVersion />。
+
+## L0 纯文档快速上手
+
+安装 Quire 与 React 19 对等依赖：
+
+<Tabs>
+  <TabItem label="pnpm">```bash pnpm add @judexlabs/quire react react-dom ```</TabItem>
+  <TabItem label="npm">```bash npm install @judexlabs/quire react react-dom ```</TabItem>
+  <TabItem label="bun">```bash bun add @judexlabs/quire react react-dom ```</TabItem>
+</Tabs>
+
+<Steps>
+
+1. **初始化起步工作区**
+
+   `quire init` 会创建 `docs/index.mdx`，并在不覆盖已有文件或脚本的前提下向 `package.json` 添加 `dev`、`build`、`preview` 与 `check` 脚本。
+
+   ```bash
+   pnpm exec quire init
+   ```
+
+2. **启动开发服务器**
+
+   ```bash
+   pnpm dev
+   ```
+
+   编辑 `docs/index.mdx` 或在 `docs/` 下新增 `.md`/`.mdx` 文件，路由与自动侧边栏会通过 HMR 实时更新。
+
+3. **构建并执行校验**
+
+   ```bash
+   pnpm build && pnpm check
+   ```
+
+   纯静态构建会将 `dist/client` 提升为 `dist/`，内含 HTML、`.md` 镜像、`llms.txt`、`llms-full.txt`、`mcp-index.json`、`sitemap.xml`、`robots.txt`、`_headers`、扁平 `404.html` 与 `pagefind/`。
+
+</Steps>
+
+## 升级至 L1（应用外壳）
+
+当你需要自定义品牌、导航、国际化、`src/pages/` 自定义落地页或自定义 MDX 组件时，添加 `quire.config.ts`：
+
+```ts
+import { defineConfig } from '@judexlabs/quire';
+import { markdownRenderers } from './src/mdx/markdown.ts';
+
+export default defineConfig({
+  site: {
+    title: 'Acme Docs',
+    description: '使用 Quire 构建的产品文档。',
+    url: 'https://docs.example.com',
+  },
+  i18n: {
+    defaultLocale: 'en',
+    locales: {
+      en: { label: 'English', lang: 'en' },
+      'zh-cn': { label: '简体中文', lang: 'zh-CN' },
+    },
+  },
+  docs: {
+    basePath: '/docs',
+  },
+  mdx: {
+    markdownRenderers,
+  },
+  ai: {
+    perLocaleLlms: true,
+  },
+});
+```
+
+只要存在 `src/pages/index.tsx`，Quire 会自动检测 `hasCustomHome` 并将文档挂载到 `/docs`（而非 `/`）。启用 `i18n` 后，文档默认按 `docs/en/` 与 `docs/zh-cn/` 组织，自定义页面也会自动生成 `/` 与 `/zh-cn` 路由。
+
+<Aside type="tip" title="子路径部署">
+  向 `quire build` 传入 `--base /docs-portal/`（或设置 `site.base: '/docs-portal/'`）。Quire
+  会统一重写路由前缀、MDX 内部链接、`sitemap.xml`、`llms.txt` 与 Pagefind 资源地址。
+</Aside>
+
+## 升级至 L2（服务端与边缘）
+
+若需要实时 `Accept: text/markdown` 协商、只读 `POST /mcp` 或 `src/api/*` Web Fetch 路由，请安装适配器（例如 `@judexlabs/quire-adapter-cloudflare`）并将 `output` 设为 `'server'`：
+
+```ts
+import { defineConfig } from '@judexlabs/quire';
+import { cloudflareAdapter } from '@judexlabs/quire-adapter-cloudflare';
+
+export default defineConfig({
+  site: {
+    title: 'Acme Docs',
+    url: 'https://docs.example.com',
+  },
+  output: 'server',
+  adapter: cloudflareAdapter(),
+  server: {
+    markdownNegotiation: true,
+    mcp: true,
+    securityHeaders: true,
+  },
+});
+```
+
+请继续阅读 [服务端与适配器](/zh-cn/docs/server-and-adapters) 了解 `wrangler.jsonc` 必填项与适配器矩阵，或前往 [配置参考](/zh-cn/docs/configuration) 查看全部字段。

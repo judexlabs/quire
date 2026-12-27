@@ -1,0 +1,70 @@
+---
+title: Quire 文档
+description: Quire 概览：基于 TanStack Start、React 19 与 Rubric 构建的极简 AI 原生文档引擎。
+order: 1
+sidebarLabel: 概览
+---
+
+# Quire 文档
+
+当前版本：<QuireVersion /> <Badge>MIT / CC BY 4.0</Badge>
+
+Quire 是一款极简、渐进式的文档引擎，将 TanStack Start、React 19、Vite 8 与 Tailwind CSS v4 构建外壳隐藏在 `.quire/` 目录之下。你只需编写 Markdown 或 MDX，即可同时输出快速、无障碍的网页门户和面向 AI Agent 的确定性机器可读产物。
+
+## 渐进式层级
+
+只引入当前项目需要的复杂度。所有层级共享同一套 MDX 管线、静态 Markdown 降级器、Pagefind 搜索索引和 `quire check` 校验器。
+
+<CardGrid>
+  <Card title="L0 · 纯文档" href="/zh-cn/docs/getting-started">
+    无需配置文件。在 `docs/` 下放入 `.md` 或 `.mdx` 文件，即可构建包含 `llms.txt`、`.md`
+    镜像、`sitemap.xml` 与 Pagefind 搜索的完整静态站点。
+  </Card>
+  <Card title="L1 · 应用外壳" href="/zh-cn/docs/configuration">
+    添加 `quire.config.ts`，即可启用双语国际化、自定义 `src/pages/` 落地页、主题插槽以及配套静态
+    Markdown 降级器的自定义 MDX 组件。
+  </Card>
+  <Card title="L2 · 服务端与边缘" href="/zh-cn/docs/server-and-adapters">
+    将 `output` 设为 `'server'` 并接入平台适配器，获得实时 `Accept: text/markdown` 协商、只读 `POST
+    /mcp`、重定向以及 `src/api/*` Web Fetch 路由。
+  </Card>
+  <Card title="插件与预设" href="/zh-cn/docs/plugins-and-presets">
+    通过 `QuirePlugin` 组合可复用约定，包括用于 Judex Labs 品牌插槽、安全响应头与公开仓库卫生检查的
+    `@judexlabs/quire-preset-judex`。
+  </Card>
+</CardGrid>
+
+## 核心包矩阵
+
+| 包名                                  | 版本                                      | 职责                                                                                       |
+| ------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `@judexlabs/quire`                    | <QuireVersion pkg="quire" />              | CLI（`quire`）、隐藏 `.quire/` 外壳生成器、虚拟模块与 Web Fetch 服务端运行时               |
+| `@judexlabs/quire-core`               | <QuireVersion pkg="core" />               | Zod v4 配置解析、内容扫描、MDX 到 Markdown 降级、`llms.txt`、sitemap、Pagefind 与校验内核  |
+| `@judexlabs/quire-theme`              | <QuireVersion pkg="theme" />              | 路由无关默认主题、Rubric 中性 OKLCH 令牌、Base UI 原语与插槽契约                           |
+| `@judexlabs/quire-preset-judex`       | <QuireVersion pkg="preset-judex" />       | Judex Labs 官方预设（`HeaderBrand`、`EcosystemSwitcher`、`Footer`、`_headers` 与卫生检查） |
+| `@judexlabs/quire-adapter-cloudflare` | <QuireVersion pkg="adapter-cloudflare" /> | Cloudflare Workers 适配器与 `wrangler.jsonc`（`QUIRE-CF-001`）校验器                       |
+| `@judexlabs/quire-adapter-node`       | <QuireVersion pkg="adapter-node" />       | Node.js 24+ Nitro 服务端适配器                                                             |
+| `@judexlabs/quire-adapter-vercel`     | <QuireVersion pkg="adapter-vercel" />     | Vercel Build Output API v3 适配器                                                          |
+| `@judexlabs/quire-adapter-netlify`    | <QuireVersion pkg="adapter-netlify" />    | Netlify Functions 适配器                                                                   |
+
+## 每次构建的默认产物
+
+- 预渲染静态 HTML 与扁平 `404.html`（禁止生成嵌套 `404/index.html`）。
+- 每篇文档对应的干净 `.md` 镜像（例如 `/zh-cn/docs/index.md` 与 `/zh-cn/docs/configuration.md`）。
+- `llms.txt` 与 `llms-full.txt`（开启 `ai.perLocaleLlms` 时同步输出 `/zh-cn/llms.txt` 与 `/zh-cn/llms-full.txt`）。
+- 供 L2 模式只读 `POST /mcp` 使用的 `mcp-index.json`。
+- 含 `xhtml:link` `hreflang` 互链（`en`、`zh-CN`、`x-default`）的 `sitemap.xml`、`robots.txt`、`_headers` 以及裁剪后的 `pagefind/`。
+
+<Aside type="note" title="生产环境自举运行">
+  本站点本身即由 Quire L2 驱动并部署在 Cloudflare Workers（`judexlabs-quire`，域名
+  `https://quire.judexlabs.com`）。你可以携带 `Accept: text/markdown` 请求任意 `/zh-cn/docs/*`
+  路由，或向 `POST /mcp` 发送 `tools/list` 验证实时运行时。
+</Aside>
+
+## 浏览指南
+
+- [快速开始](/zh-cn/docs/getting-started) — 安装 Quire 并按步骤构建 L0、L1 或 L2 站点。
+- [配置参考](/zh-cn/docs/configuration) — 完整的 `quire.config.ts` 字段与 frontmatter 规范。
+- [MDX 与 AI 产物](/zh-cn/docs/mdx-and-ai) — 内置组件、自定义降级器与 `llms.txt`。
+- [主题与 Rubric](/zh-cn/docs/theming-and-rubric) — 中性 OKLCH 令牌、插槽与深色模式。
+- [CLI 与校验](/zh-cn/docs/cli-and-check) — 命令行参数与全部 `QUIRE-*` 诊断码。

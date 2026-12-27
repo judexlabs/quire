@@ -1,0 +1,83 @@
+---
+title: Configuration
+description: Complete reference for quire.config.ts, Zod v4 defaults, frontmatter schema, i18n, and sidebar resolution.
+order: 3
+sidebarLabel: Configuration
+---
+
+# Configuration
+
+`quire.config.ts` (or `.mts`, `.js`, `.mjs`) default-exports the result of `defineConfig(...)`. Quire merges plugin config patches first, applies user overrides second, and validates the resolved object with Zod v4.
+
+## Top-Level Schema
+
+| Section   | Key Fields                                                                             | Default                                                                                       |
+| --------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `site`    | `title`, `description`, `url`, `base`, `trailingSlash`, `head`                         | `title` inferred from `package.json`; `base: '/'`; `trailingSlash: 'never'`                   |
+| `output`  | `'static' \| 'server'`                                                                 | `'static'`                                                                                    |
+| `adapter` | `QuireAdapter`                                                                         | Required when `output: 'server'` (`QUIRE-CFG-002`)                                            |
+| `i18n`    | `defaultLocale`, `locales` (`label`, `lang`, `dir`, `direction`, `description`)        | Single-locale mode                                                                            |
+| `docs`    | `dir`, `basePath`, `sidebar`, `frontmatterSchema`                                      | `dir: 'docs'`; `basePath: '/docs'` if custom home else `'/'`; `sidebar: 'auto'`               |
+| `pages`   | `dir`                                                                                  | `'src/pages'`                                                                                 |
+| `mdx`     | `remarkPlugins`, `rehypePlugins`, `shikiLanguages`, `components`, `markdownRenderers`  | Built-in GFM, Rubric code highlighter, and built-in lowerers                                  |
+| `theme`   | `css`, `nav`, `footer`, `slots`, `slotOptions`, `components`, `defaultColorMode`       | `defaultColorMode: 'system'`                                                                  |
+| `ai`      | `llmsTxt`, `llmsFullTxt`, `markdownMirrors`, `perLocaleLlms`, `summary`, `portalLinks` | `llmsTxt`, `llmsFullTxt`, `markdownMirrors` all `true`; `perLocaleLlms: false`                |
+| `search`  | `provider: 'pagefind' \| 'none'`                                                       | `'pagefind'`                                                                                  |
+| `seo`     | `sitemap`, `robots`                                                                    | Both `true`                                                                                   |
+| `server`  | `apiDir`, `markdownNegotiation`, `mcp`, `securityHeaders`, `redirects`                 | `apiDir: 'src/api'`; `securityHeaders: true`; `mcp` and `markdownNegotiation` default `false` |
+| `data`    | Static object or async function returning JSON-serializable data                       | `{}`                                                                                          |
+| `plugins` | `readonly QuirePlugin[]`                                                               | `[]`                                                                                          |
+| `vite`    | Extra Vite config merged into `.quire/vite.config.mjs`                                 | `{}`                                                                                          |
+
+<Aside type="caution" title="Static vs. server boundary">
+  Enabling `server.mcp` or `server.markdownNegotiation`, or placing files under `src/api/` while
+  `output` is `'static'`, fails closed with `QUIRE-CFG-001`.
+</Aside>
+
+## Frontmatter Contract
+
+Every `.md` and `.mdx` file under `docs/` must begin with a YAML frontmatter block containing at least `title` and `description`:
+
+```yaml
+---
+title: Configuration
+description: Complete reference for quire.config.ts and defaults.
+order: 3
+sidebarLabel: Configuration
+---
+```
+
+- `title` (`string`, required) — page `<h1>`, `<title>`, breadcrumbs, and `mcp-index.json` title.
+- `description` (`string`, required) — `<meta name="description">`, `llms.txt` line summary, and Markdown mirror header.
+- `order` (`number`, optional) — ascending sort key in automatic sidebars.
+- `sidebarLabel` (`string`, optional) — overrides the label shown in the sidebar without changing `<h1>`.
+
+Supply `docs.frontmatterSchema` (any Zod v4 schema) to validate additional project-specific fields during scan and `quire check`.
+
+## Internationalization (`i18n`)
+
+When `i18n` is configured:
+
+- Default locale routes have no prefix (e.g., `/`, `/docs`, `/docs/configuration`).
+- Non-default locales are prefixed (e.g., `/zh-cn`, `/zh-cn/docs`, `/zh-cn/docs/configuration`).
+- Content defaults to `<docs.dir>/<locale>/` (override per locale via `locales[code].dir`).
+- `quire check` enforces exact slug parity across all locales (`QUIRE-I18N-001`).
+
+## Sidebar Resolution
+
+In `sidebar: 'auto'` mode, Quire groups root docs under an overview group and nested directories as collapsible groups sorted by `order`, `index` priority, filename, and optional `_meta.json` files. When using an explicit `SidebarGroup[]`, every doc must appear in the sidebar or `quire check` reports `QUIRE-SIDEBAR-001`.
+
+Because `sidebar: 'auto'` reads `sidebarLabel` directly from each locale's frontmatter, bilingual sites get localized sidebar labels with zero extra config.
+
+## Build-Time `data()`
+
+Provide `data` as an object or async factory function. The resolved JSON-serializable snapshot is injected once into:
+
+- React pages and MDX components via `useQuireData()`.
+- Static Markdown lowerers via `context.data` (see [MDX & AI Outputs](/docs/mdx-and-ai)).
+- L2 API route handlers via `context.data` (see [Server & Adapters](/docs/server-and-adapters)).
+
+## Next Steps
+
+- Learn how custom MDX components stay aligned with `.md` mirrors in [MDX & AI Outputs](/docs/mdx-and-ai).
+- Inspect all validation codes in [CLI & Verification](/docs/cli-and-check).

@@ -1,0 +1,68 @@
+---
+title: Theming & Rubric
+description: Customize Quire with neutral OKLCH design tokens, Tailwind CSS v4, light/dark mode, and nine typed theme slots.
+order: 5
+sidebarLabel: Theming & Rubric
+---
+
+# Theming & Rubric
+
+`@judexlabs/quire-theme` is router-agnostic and built on `@base-ui/react`, `motion`, `lucide-react`, and neutral OKLCH CSS variables synchronized from Rubric. It avoids OS-native `<select>` controls, respects `prefers-reduced-motion`, and uses `overflow-x: clip` rather than `overflow-x: hidden`.
+
+## Neutral OKLCH Tokens
+
+Quire generates `.quire/entry.css` using Tailwind CSS v4 `@import "tailwindcss" source(none);` so scanning is deterministic and never pulls stale classes from `dist/`. Override semantic variables in a custom stylesheet referenced by `theme.css`:
+
+```css
+:root {
+  --radius: 0.5rem;
+}
+```
+
+Key semantic surface and foreground variables:
+
+- `--background`, `--foreground`, `--card`, `--card-foreground`, `--popover`, `--popover-foreground`
+- `--primary`, `--primary-foreground`, `--secondary`, `--secondary-foreground`, `--muted`, `--muted-foreground`
+- `--accent`, `--accent-foreground`, `--border`, `--input`, `--ring`
+- `--success`, `--warning`, `--destructive`, `--destructive-foreground`
+- `--rubric-code-bg` and `--rubric-code-*` syntax token colors for both light and `.dark` / `[data-theme="dark"]`
+
+## Color Mode & Zero-Flash Hydration
+
+Set `theme.defaultColorMode` to `'system'` (default), `'light'`, or `'dark'`. Quire injects `createThemeInitScript()` into `<head>` so the initial HTML applies the stored or preferred theme class before first paint.
+
+## Theme Slots
+
+Replace specific shell regions without ejecting the layout. Export named components (or a default object) from `src/theme/slots.tsx` (auto-discovered) or pass a module path via `theme.slots` or `plugin.themeSlots`:
+
+| Slot              | Props                    | Location                                          |
+| ----------------- | ------------------------ | ------------------------------------------------- |
+| `HeaderBrand`     | `QuireSlotProps`         | Left side of the sticky top header                |
+| `HeaderActions`   | `QuireSlotProps`         | Right side of the top header after theme switcher |
+| `HeaderExtra`     | `QuireSlotProps`         | Full-width strip below the main header row        |
+| `SidebarTop`      | `QuireSlotProps`         | Above navigation groups in the docs sidebar       |
+| `SidebarBottom`   | `QuireSlotProps`         | Below navigation groups in the docs sidebar       |
+| `DocHeaderBefore` | `QuireDocSlotProps`      | Above the article `<h1>`                          |
+| `DocFooterAfter`  | `QuireDocSlotProps`      | Below article pagination                          |
+| `Footer`          | `QuireFooterSlotProps`   | Site-wide footer landmark                         |
+| `NotFound`        | `QuireNotFoundSlotProps` | Custom `404` view                                 |
+
+Pass arbitrary serializable configuration to slots via `theme.slotOptions` and read it with `useQuireSlotOptions()`.
+
+<Aside type="note" title="Slot layering order">
+  Plugin `themeSlots` modules load in registration order, followed by user `theme.slots` (or
+  `src/theme/slots.tsx`). Later slots cleanly override earlier ones.
+</Aside>
+
+## Custom Pages
+
+Any React component under `src/pages/` becomes a route inside `SiteShell` (or standalone when `pageMeta.layout` is `'bare'`). Export a literal `pageMeta` object so Quire emits `<title>`, `<meta name="description">`, and `noindex` tags:
+
+```tsx
+export const pageMeta = {
+  title: 'Quire',
+  description: 'Minimal AI-native documentation engine.',
+};
+```
+
+See [Plugins & Presets](/docs/plugins-and-presets) to see how `@judexlabs/quire-preset-judex` populates `HeaderBrand` and `Footer` using only these public slots.

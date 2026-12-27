@@ -1,0 +1,113 @@
+---
+title: Getting Started
+description: Install Quire and move step by step from a zero-config L0 folder to a bilingual L1 shell or L2 server deployment.
+order: 2
+sidebarLabel: Getting Started
+---
+
+# Getting Started
+
+Quire requires **Node.js 24+** (`>=24.0.0`) and **React 19+**. Current release: <QuireVersion />.
+
+## Quickstart (L0 Docs-Only)
+
+Install Quire and its React 19 peer dependencies:
+
+<Tabs>
+  <TabItem label="pnpm">```bash pnpm add @judexlabs/quire react react-dom ```</TabItem>
+  <TabItem label="npm">```bash npm install @judexlabs/quire react react-dom ```</TabItem>
+  <TabItem label="bun">```bash bun add @judexlabs/quire react react-dom ```</TabItem>
+</Tabs>
+
+<Steps>
+
+1. **Scaffold the starter workspace**
+
+   `quire init` creates `docs/index.mdx` and adds `dev`, `build`, `preview`, and `check` scripts to `package.json` without overwriting existing files.
+
+   ```bash
+   pnpm exec quire init
+   ```
+
+2. **Start the dev server**
+
+   ```bash
+   pnpm dev
+   ```
+
+   Edit `docs/index.mdx` or add new `.md`/`.mdx` files under `docs/`; routes and auto sidebars update with HMR.
+
+3. **Build and verify**
+
+   ```bash
+   pnpm build && pnpm check
+   ```
+
+   Pure-static builds promote `dist/client` directly into `dist/` containing HTML, `.md` mirrors, `llms.txt`, `llms-full.txt`, `mcp-index.json`, `sitemap.xml`, `robots.txt`, `_headers`, flat `404.html`, and `pagefind/`.
+
+</Steps>
+
+## Upgrade to L1 (App Shell)
+
+Add `quire.config.ts` when you need custom branding, navigation, i18n, custom landing pages under `src/pages/`, or custom MDX components:
+
+```ts
+import { defineConfig } from '@judexlabs/quire';
+import { markdownRenderers } from './src/mdx/markdown.ts';
+
+export default defineConfig({
+  site: {
+    title: 'Acme Docs',
+    description: 'Product documentation built with Quire.',
+    url: 'https://docs.example.com',
+  },
+  i18n: {
+    defaultLocale: 'en',
+    locales: {
+      en: { label: 'English', lang: 'en' },
+      'zh-cn': { label: '简体中文', lang: 'zh-CN' },
+    },
+  },
+  docs: {
+    basePath: '/docs',
+  },
+  mdx: {
+    markdownRenderers,
+  },
+  ai: {
+    perLocaleLlms: true,
+  },
+});
+```
+
+When `src/pages/index.tsx` exists, Quire detects `hasCustomHome` automatically and mounts docs at `/docs` (instead of `/`). With `i18n`, docs live under `docs/en/` and `docs/zh-cn/`, and custom pages are automatically localized to both `/` and `/zh-cn`.
+
+<Aside type="tip" title="Subpath deployments">
+  Pass `--base /docs-portal/` to `quire build` (or set `site.base: '/docs-portal/'`). Quire rewrites
+  router paths, internal MDX links, `sitemap.xml`, `llms.txt`, and Pagefind asset URLs consistently.
+</Aside>
+
+## Upgrade to L2 (Server & Edge)
+
+To serve live `Accept: text/markdown` negotiation, read-only `POST /mcp`, or Web Fetch API routes under `src/api/`, install an adapter such as `@judexlabs/quire-adapter-cloudflare` and set `output: 'server'`:
+
+```ts
+import { defineConfig } from '@judexlabs/quire';
+import { cloudflareAdapter } from '@judexlabs/quire-adapter-cloudflare';
+
+export default defineConfig({
+  site: {
+    title: 'Acme Docs',
+    url: 'https://docs.example.com',
+  },
+  output: 'server',
+  adapter: cloudflareAdapter(),
+  server: {
+    markdownNegotiation: true,
+    mcp: true,
+    securityHeaders: true,
+  },
+});
+```
+
+Continue to [Server & Adapters](/docs/server-and-adapters) for the required `wrangler.jsonc` settings and adapter matrix, or read [Configuration](/docs/configuration) for every available field.

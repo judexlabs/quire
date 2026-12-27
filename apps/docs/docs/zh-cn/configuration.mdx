@@ -1,0 +1,83 @@
+---
+title: 配置参考
+description: quire.config.ts 完整参考，涵盖 Zod v4 默认值、frontmatter 规范、国际化与侧边栏解析。
+order: 3
+sidebarLabel: 配置参考
+---
+
+# 配置参考
+
+`quire.config.ts`（或 `.mts`、`.js`、`.mjs`）通过默认导出 `defineConfig(...)` 定义站点配置。Quire 会先合并插件配置补丁，再应用用户覆盖值，最后通过 Zod v4 完成严格校验。
+
+## 顶层配置结构
+
+| 配置段    | 关键字段                                                                               | 默认值                                                                                    |
+| --------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `site`    | `title`、`description`、`url`、`base`、`trailingSlash`、`head`                         | `title` 默认推断自 `package.json`；`base: '/'`；`trailingSlash: 'never'`                  |
+| `output`  | `'static' \| 'server'`                                                                 | `'static'`                                                                                |
+| `adapter` | `QuireAdapter`                                                                         | `output: 'server'` 时必填（否则触发 `QUIRE-CFG-002`）                                     |
+| `i18n`    | `defaultLocale`、`locales`（`label`、`lang`、`dir`、`direction`、`description`）       | 单语言模式                                                                                |
+| `docs`    | `dir`、`basePath`、`sidebar`、`frontmatterSchema`                                      | `dir: 'docs'`；存在自定义首页时 `basePath: '/docs'` 否则 `'/'`；`sidebar: 'auto'`         |
+| `pages`   | `dir`                                                                                  | `'src/pages'`                                                                             |
+| `mdx`     | `remarkPlugins`、`rehypePlugins`、`shikiLanguages`、`components`、`markdownRenderers`  | 内置 GFM、Rubric 代码高亮器与内置降级器                                                   |
+| `theme`   | `css`、`nav`、`footer`、`slots`、`slotOptions`、`components`、`defaultColorMode`       | `defaultColorMode: 'system'`                                                              |
+| `ai`      | `llmsTxt`、`llmsFullTxt`、`markdownMirrors`、`perLocaleLlms`、`summary`、`portalLinks` | `llmsTxt`、`llmsFullTxt`、`markdownMirrors` 默认 `true`；`perLocaleLlms: false`           |
+| `search`  | `provider: 'pagefind' \| 'none'`                                                       | `'pagefind'`                                                                              |
+| `seo`     | `sitemap`、`robots`                                                                    | 均默认 `true`                                                                             |
+| `server`  | `apiDir`、`markdownNegotiation`、`mcp`、`securityHeaders`、`redirects`                 | `apiDir: 'src/api'`；`securityHeaders: true`；`mcp` 与 `markdownNegotiation` 默认 `false` |
+| `data`    | 静态对象或返回 JSON 可序列化数据的异步函数                                             | `{}`                                                                                      |
+| `plugins` | `readonly QuirePlugin[]`                                                               | `[]`                                                                                      |
+| `vite`    | 合并进 `.quire/vite.config.mjs` 的额外 Vite 配置                                       | `{}`                                                                                      |
+
+<Aside type="caution" title="静态与服务端边界">
+  当 `output` 为 `'static'` 时，若开启 `server.mcp`、`server.markdownNegotiation`，或在 `src/api/`
+  下存在文件，`quire check` 与 `quire build` 会直接以 `QUIRE-CFG-001` 失败退出。
+</Aside>
+
+## Frontmatter 契约
+
+`docs/` 下的每篇 `.md` 与 `.mdx` 都必须以 YAML frontmatter 开头，至少包含 `title` 与 `description`：
+
+```yaml
+---
+title: 配置参考
+description: quire.config.ts 完整参考与默认值说明。
+order: 3
+sidebarLabel: 配置参考
+---
+```
+
+- `title`（`string`，必填）— 页面 `<h1>`、`<title>`、面包屑及 `mcp-index.json` 标题。
+- `description`（`string`，必填）— `<meta name="description">`、`llms.txt` 条目摘要及 Markdown 镜像页头。
+- `order`（`number`，可选）— 自动侧边栏中的升序排序键。
+- `sidebarLabel`（`string`，可选）— 仅覆盖侧边栏显示文案，不改变文章 `<h1>`。
+
+如需校验项目自定义字段，可在 `docs.frontmatterSchema` 中传入任意 Zod v4 schema。
+
+## 国际化（`i18n`）
+
+启用 `i18n` 后：
+
+- 默认语言路由不带前缀（例如 `/`、`/docs`、`/docs/configuration`）。
+- 非默认语言自动添加语言前缀（例如 `/zh-cn`、`/zh-cn/docs`、`/zh-cn/docs/configuration`）。
+- 文档目录默认对应 `<docs.dir>/<locale>/`（可通过 `locales[code].dir` 覆盖）。
+- `quire check` 强制检查所有语言的 slug 一一对应（`QUIRE-I18N-001`）。
+
+## 侧边栏解析
+
+在 `sidebar: 'auto'` 模式下，Quire 会将根目录文档归为概览分组，将子目录生成为可折叠分组，并依次按 `order`、`index` 优先、文件名字典序与可选 `_meta.json` 排序。若改为显式 `SidebarGroup[]`，每篇文档都必须被引用，否则报 `QUIRE-SIDEBAR-001`。
+
+由于 `sidebar: 'auto'` 会直接读取各语言文档 frontmatter 中的 `sidebarLabel`，双语站点无需额外配置即可呈现本地化侧边栏标签。
+
+## 构建期 `data()`
+
+`data` 支持静态对象或异步工厂函数。解析后的 JSON 可序列化快照会一次性注入：
+
+- React 页面与 MDX 组件中的 `useQuireData()`。
+- 静态 Markdown 降级器中的 `context.data`（见 [MDX 与 AI 产物](/zh-cn/docs/mdx-and-ai)）。
+- L2 API 路由处理器中的 `context.data`（见 [服务端与适配器](/zh-cn/docs/server-and-adapters)）。
+
+## 下一步
+
+- 前往 [MDX 与 AI 产物](/zh-cn/docs/mdx-and-ai) 了解自定义 MDX 组件如何与 `.md` 镜像保持一致。
+- 前往 [CLI 与校验](/zh-cn/docs/cli-and-check) 查看全部诊断码说明。

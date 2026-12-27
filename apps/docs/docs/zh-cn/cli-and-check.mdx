@@ -1,0 +1,63 @@
+---
+title: CLI 与校验
+description: quire dev、build、preview、check、init 命令参考及全部确定性 QUIRE-* 诊断码。
+order: 8
+sidebarLabel: CLI 与校验
+---
+
+# CLI 与校验
+
+`quire` 命令行工具随 `@judexlabs/quire`（<QuireVersion />）一同发布。
+
+## 命令参考
+
+| 命令            | 参数                                        | 行为                                                                                                                          |
+| --------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `quire init`    | —                                           | 在不覆盖现有文件的前提下创建 `docs/index.mdx` 并补齐 `package.json` 脚本                                                      |
+| `quire dev`     | `--port <n>`、`--host <h>`、`--base <path>` | 生成 `.quire/` 并启动支持 HMR 的 Vite 开发服务器                                                                              |
+| `quire build`   | `--base <path>`                             | 执行静态/服务端边界检查、内容扫描、MDX 降级、隐藏 TanStack Start 构建、AI/SEO 产物、`_headers`、Pagefind 与 `afterBuild` 钩子 |
+| `quire preview` | `--port <n>`、`--host <h>`                  | 在本地预览构建完成的 `dist/` 产物                                                                                             |
+| `quire check`   | `--source-only`、`--built`、`--json`        | 运行确定性源码和/或产物校验；通过返回 `0`，存在错误返回 `1`                                                                   |
+
+`--source-only` 与 `--built` 不可同时使用。在 CI 中传入 `--json` 可输出结构化 `CheckResult`（`ok`、`phase`、`diagnostics`、`errorCount`、`warningCount`）。
+
+## 诊断码参考
+
+| 诊断码              | 阶段           | 含义                                                                                                                                                     |
+| ------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `QUIRE-CFG-001`     | source         | 在 `output: 'static'` 下启用了服务端特性（`server.mcp`、`server.markdownNegotiation` 或 `src/api/*`）                                                    |
+| `QUIRE-CFG-002`     | config         | `output: 'server'` 未配置 `adapter`                                                                                                                      |
+| `QUIRE-CFG-003`     | config         | 配置 Schema 校验失败，或 `quire.config.ts` / `package.json` 无法解析                                                                                     |
+| `QUIRE-CFG-004`     | config         | `i18n.defaultLocale` 未在 `i18n.locales` 中声明                                                                                                          |
+| `QUIRE-CFG-005`     | config         | 向 `resolveLocaleDir` 或 `toLocalizedPath` 传入了未声明的语言代码                                                                                        |
+| `QUIRE-CNT-001`     | source         | 某个语言对应的文档目录不存在（警告）                                                                                                                     |
+| `QUIRE-CNT-002`     | source         | 缺少或无法解析 YAML frontmatter                                                                                                                          |
+| `QUIRE-CNT-003`     | source         | Frontmatter 未通过基础或自定义 Zod schema 校验                                                                                                           |
+| `QUIRE-CNT-004`     | source         | 多个文档文件生成了冲突的路由路径                                                                                                                         |
+| `QUIRE-I18N-001`    | source         | 缺失或多余的文档 slug 破坏了多语言对等性                                                                                                                 |
+| `QUIRE-SIDEBAR-001` | source         | 显式 `docs.sidebar` 配置遗漏了某篇文档                                                                                                                   |
+| `QUIRE-LINK-001`    | source / built | 损坏的内部链接或 `#anchor` 锚点引用                                                                                                                      |
+| `QUIRE-MDX-001`     | source / build | 静态降级期间遇到未注册 PascalCase JSX、不安全 HTML/URL、展开属性或动态表达式                                                                             |
+| `QUIRE-AI-001`      | built          | 缺失 `llms*.txt` 产物，或 `.md` / `llms*.txt` 中泄露了原始 JSX / ESM `import`/`export`                                                                   |
+| `QUIRE-HYGIENE-001` | built          | 构建产物 HTML、Markdown、XML 或 JSON 中泄露了本机路径或本地回环地址                                                                                      |
+| `QUIRE-BUILD-001`   | built          | 缺少构建目录、缺少扁平 `404.html`，或存在禁止的嵌套 `404/index.html`                                                                                     |
+| `QUIRE-SEO-001`     | built          | 缺少或格式错误的 `sitemap.xml` 或 `robots.txt`                                                                                                           |
+| `QUIRE-SEARCH-001`  | built          | 缺少 `pagefind/pagefind.js` 或存在未裁剪的 Pagefind UI 资源（警告）                                                                                      |
+| `QUIRE-CF-001`      | source         | Cloudflare `wrangler.jsonc` 缺少 `compatibility_date >= 2026-08-04`、`nodejs_compat`、`404-page`、`drop-trailing-slash` 或必需的 `run_worker_first` 条目 |
+| `JUDEX-HYGIENE-001` | source         | `@judexlabs/quire-preset-judex` 检出的公开仓库卫生违规                                                                                                   |
+
+## 推荐的 CI 门禁
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+pnpm check
+```
+
+对于 Cloudflare Workers 部署，上线前还建议在本地启动构建后的 Worker 进行验证：
+
+```bash
+npx wrangler dev --local --port 8787
+```
+
+随后检查 `/`、`/zh-cn`、在 `/docs` 与 `/zh-cn/docs` 上携带 `Accept: text/markdown` 的响应，以及 `POST /mcp` 的工具列表与读取输出。

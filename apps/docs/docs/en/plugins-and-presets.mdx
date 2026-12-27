@@ -1,0 +1,81 @@
+---
+title: Plugins & Presets
+description: Extend Quire via the QuirePlugin interface and configure Judex Labs portals with @judexlabs/quire-preset-judex.
+order: 7
+sidebarLabel: Plugins & Presets
+---
+
+# Plugins & Presets
+
+Quire's plugin API (`QuirePlugin`) is intentionally small and composable. Organization presets, custom remark/rehype extensions, theme slot packs, and check hooks all use the exact same contract without hidden internal hooks.
+
+## The `QuirePlugin` Contract
+
+| Field                             | Purpose                                                            |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `name`                            | Stable identifier for diagnostics and debugging                    |
+| `config`                          | Partial config patch object or async transform `(config) => patch` |
+| `remarkPlugins` / `rehypePlugins` | Extra MDX AST plugins appended ahead of user plugins               |
+| `vitePlugins`                     | Extra Vite plugins injected into the generated build               |
+| `themeSlots`                      | Path to a slot module (`HeaderBrand`, `Footer`, etc.)              |
+| `mdxComponents`                   | Path to a React MDX component module                               |
+| `markdownRenderers`               | Static Markdown lowerers paired with `mdxComponents`               |
+| `tailwindSources`                 | Extra directories scanned by Tailwind CSS v4 `@source`             |
+| `data`                            | Build-time data object or async factory merged before user `data`  |
+| `checks`                          | Custom `QuireCheckHook` functions executed by `quire check`        |
+| `afterBuild`                      | Hook invoked after Vite, AI/SEO artifacts, and Pagefind complete   |
+
+User values in `quire.config.ts` always take precedence over plugin patches.
+
+## Judex Labs Preset (`@judexlabs/quire-preset-judex`)
+
+Version: <QuireVersion pkg="preset-judex" />
+
+`@judexlabs/quire-preset-judex` configures an official Judex Labs documentation site purely through `QuirePlugin`:
+
+```ts
+import { defineConfig } from '@judexlabs/quire';
+import { judexPreset } from '@judexlabs/quire-preset-judex';
+
+export default defineConfig({
+  site: {
+    title: 'Quire',
+    url: 'https://quire.judexlabs.com',
+  },
+  plugins: [
+    judexPreset({
+      product: 'quire',
+      repoUrl: 'https://github.com/judexlabs/quire',
+    }),
+  ],
+});
+```
+
+What `judexPreset` adds:
+
+- **Brand & Navigation Slots**: renders the `06B` Meridian Split mark and bilingual `EcosystemSwitcher` in `HeaderBrand`, plus the standardized bilingual footer in `Footer` (with Charter, `llms.txt`, GitHub, Privacy, and `support@judexlabs.com`).
+- **Tailwind Scanning**: registers its own source directory via `tailwindSources` so `EcosystemSwitcher` and footer classes are always bundled under `source(none)`.
+- **Security Headers**: enables `server.securityHeaders: true` and writes default Cloudflare `_headers` rules in `afterBuild` if none already exist.
+- **Public-Repo Hygiene Check (`JUDEX-HYGIENE-001`)**: scans source files during `quire check` to block internal scratch directories, environment/secret files, parent-directory `file:` dependencies, private sibling repo references, internal control-plane domains, pairing credential files, and machine-specific absolute home paths.
+
+## Writing a Custom Check Hook
+
+Add deterministic repository rules by returning `CheckDiagnostic[]` from a `QuireCheckHook`:
+
+```ts
+import type { QuirePlugin } from '@judexlabs/quire/core';
+
+export function noDraftBannerPlugin(): QuirePlugin {
+  return {
+    name: 'no-draft-banner',
+    checks: [
+      ({ phase }) => {
+        if (phase !== 'source') return [];
+        return [];
+      },
+    ],
+  };
+}
+```
+
+Check hooks run in both `'source'` and `'built'` phases, so guard with `if (context.phase !== 'source') return [];` (or `'built'`) to run once. See [CLI & Verification](/docs/cli-and-check) for `quire check --json` output.

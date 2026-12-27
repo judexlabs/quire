@@ -1,0 +1,70 @@
+---
+title: Quire Documentation
+description: Overview of Quire, a minimal AI-native documentation engine built on TanStack Start, React 19, and Rubric.
+order: 1
+sidebarLabel: Overview
+---
+
+# Quire Documentation
+
+Current release: <QuireVersion /> <Badge>MIT / CC BY 4.0</Badge>
+
+Quire is a minimal, progressive documentation engine that hides its TanStack Start, React 19, Vite 8, and Tailwind CSS v4 shell behind `.quire/`. You author Markdown or MDX files and ship both a fast, accessible web portal and deterministic machine-readable outputs for AI agents.
+
+## Progressive Tiers
+
+Adopt only the surface area your project needs. Every tier shares the same MDX pipeline, static Markdown lowerer, Pagefind search index, and `quire check` verifier.
+
+<CardGrid>
+  <Card title="L0 · Docs-Only" href="/docs/getting-started">
+    Zero configuration required. Place `.md` or `.mdx` files under `docs/` and build a complete
+    static site with `llms.txt`, `.md` mirrors, `sitemap.xml`, and Pagefind.
+  </Card>
+  <Card title="L1 · App Shell" href="/docs/configuration">
+    Add `quire.config.ts` for bilingual i18n, custom landing pages under `src/pages/`, theme slots,
+    and custom MDX components paired with static Markdown lowerers.
+  </Card>
+  <Card title="L2 · Server & Edge" href="/docs/server-and-adapters">
+    Switch `output` to `'server'` with a platform adapter for live `Accept: text/markdown`
+    negotiation, read-only `POST /mcp`, redirects, and `src/api/*` Web Fetch routes.
+  </Card>
+  <Card title="Plugins & Presets" href="/docs/plugins-and-presets">
+    Compose reusable conventions with `QuirePlugin`, including `@judexlabs/quire-preset-judex` for
+    Judex Labs brand slots, security headers, and hygiene guards.
+  </Card>
+</CardGrid>
+
+## Packages
+
+| Package                               | Version                                   | Role                                                                                                        |
+| ------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `@judexlabs/quire`                    | <QuireVersion pkg="quire" />              | CLI (`quire`), hidden `.quire/` shell generator, virtual modules, and Web Fetch server runtime              |
+| `@judexlabs/quire-core`               | <QuireVersion pkg="core" />               | Zod v4 config resolver, content scanner, MDX-to-Markdown lowerer, `llms.txt`, sitemap, Pagefind, and checks |
+| `@judexlabs/quire-theme`              | <QuireVersion pkg="theme" />              | Router-agnostic default theme, Rubric neutral OKLCH tokens, Base UI primitives, and slot contracts          |
+| `@judexlabs/quire-preset-judex`       | <QuireVersion pkg="preset-judex" />       | Official Judex Labs preset (`HeaderBrand`, `EcosystemSwitcher`, `Footer`, `_headers`, hygiene check)        |
+| `@judexlabs/quire-adapter-cloudflare` | <QuireVersion pkg="adapter-cloudflare" /> | Cloudflare Workers adapter and `wrangler.jsonc` (`QUIRE-CF-001`) validator                                  |
+| `@judexlabs/quire-adapter-node`       | <QuireVersion pkg="adapter-node" />       | Node.js 24+ Nitro server adapter                                                                            |
+| `@judexlabs/quire-adapter-vercel`     | <QuireVersion pkg="adapter-vercel" />     | Vercel Build Output API v3 adapter                                                                          |
+| `@judexlabs/quire-adapter-netlify`    | <QuireVersion pkg="adapter-netlify" />    | Netlify Functions adapter                                                                                   |
+
+## What Every Build Emits
+
+- Prerendered static HTML with flat `404.html` (never nested `404/index.html`).
+- Clean `.md` mirror for every doc page (for example `/docs/index.md` and `/docs/configuration.md`).
+- `llms.txt` and `llms-full.txt` (plus per-locale `/zh-cn/llms.txt` and `/zh-cn/llms-full.txt` when `ai.perLocaleLlms` is enabled).
+- `mcp-index.json` backing the read-only `POST /mcp` endpoint in L2 mode.
+- `sitemap.xml` with `xhtml:link` `hreflang` alternates (`en`, `zh-CN`, `x-default`), `robots.txt`, `_headers`, and pruned `pagefind/`.
+
+<Aside type="note" title="Dogfooded in production">
+  This site itself runs Quire L2 on Cloudflare Workers (`judexlabs-quire` at
+  `https://quire.judexlabs.com`). Request any `/docs/*` route with `Accept: text/markdown` or call
+  `POST /mcp` with `tools/list` to inspect the live runtime.
+</Aside>
+
+## Explore the Guides
+
+- [Getting Started](/docs/getting-started) — install Quire and build your first L0, L1, or L2 site.
+- [Configuration](/docs/configuration) — full `quire.config.ts` reference and frontmatter schema.
+- [MDX & AI Outputs](/docs/mdx-and-ai) — built-in components, custom lowerers, and `llms.txt`.
+- [Theming & Rubric](/docs/theming-and-rubric) — neutral OKLCH tokens, slots, and dark mode.
+- [CLI & Verification](/docs/cli-and-check) — commands and all `QUIRE-*` diagnostic codes.

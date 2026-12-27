@@ -1,0 +1,68 @@
+---
+title: 主题与 Rubric
+description: 使用中性 OKLCH 设计令牌、Tailwind CSS v4、明暗模式与 9 个强类型插槽定制 Quire 主题。
+order: 5
+sidebarLabel: 主题与 Rubric
+---
+
+# 主题与 Rubric
+
+`@judexlabs/quire-theme` 与具体路由解耦，基于 `@base-ui/react`、`motion`、`lucide-react` 以及与 Rubric 同步的中性 OKLCH CSS 变量构建。默认主题禁用系统原生 `<select>`，遵循 `prefers-reduced-motion`，并使用 `overflow-x: clip` 而非 `overflow-x: hidden`。
+
+## 中性 OKLCH 令牌
+
+Quire 生成的 `.quire/entry.css` 使用 Tailwind CSS v4 `@import "tailwindcss" source(none);`，确保扫描范围确定且不会误扫 `dist/`。可在 `theme.css` 指向的自定义样式表中覆盖语义变量：
+
+```css
+:root {
+  --radius: 0.5rem;
+}
+```
+
+常用语义表面与前景变量：
+
+- `--background`、`--foreground`、`--card`、`--card-foreground`、`--popover`、`--popover-foreground`
+- `--primary`、`--primary-foreground`、`--secondary`、`--secondary-foreground`、`--muted`、`--muted-foreground`
+- `--accent`、`--accent-foreground`、`--border`、`--input`、`--ring`
+- `--success`、`--warning`、`--destructive`、`--destructive-foreground`
+- `--rubric-code-bg` 与 `--rubric-code-*` 代码语法令牌（同时覆盖浅色与 `.dark` / `[data-theme="dark"]`）
+
+## 颜色模式与零闪烁水合
+
+`theme.defaultColorMode` 可设为 `'system'`（默认）、`'light'` 或 `'dark'`。Quire 会向 `<head>` 注入 `createThemeInitScript()`，在首屏绘制前即应用已保存或系统偏好的主题类名。
+
+## 主题插槽
+
+无需弹出（eject）整套布局，即可按区域替换外壳组件。在 `src/theme/slots.tsx`（自动发现）或通过 `theme.slots`、`plugin.themeSlots` 导出命名组件（或默认对象）：
+
+| 插槽              | Props 类型               | 渲染位置                   |
+| ----------------- | ------------------------ | -------------------------- |
+| `HeaderBrand`     | `QuireSlotProps`         | 吸顶导航栏左侧品牌区       |
+| `HeaderActions`   | `QuireSlotProps`         | 导航栏右侧、主题切换器之后 |
+| `HeaderExtra`     | `QuireSlotProps`         | 主导航行下方的整宽条带     |
+| `SidebarTop`      | `QuireSlotProps`         | 文档侧边栏分组上方         |
+| `SidebarBottom`   | `QuireSlotProps`         | 文档侧边栏分组下方         |
+| `DocHeaderBefore` | `QuireDocSlotProps`      | 文章 `<h1>` 上方           |
+| `DocFooterAfter`  | `QuireDocSlotProps`      | 文章翻页导航下方           |
+| `Footer`          | `QuireFooterSlotProps`   | 全站页脚地标               |
+| `NotFound`        | `QuireNotFoundSlotProps` | 自定义 `404` 视图          |
+
+可通过 `theme.slotOptions` 向插槽传递可序列化配置，并在组件内用 `useQuireSlotOptions()` 读取。
+
+<Aside type="note" title="插槽叠加顺序">
+  插件提供的 `themeSlots` 会按注册顺序率先加载，随后是用户的 `theme.slots`（或
+  `src/theme/slots.tsx`），后者可精确覆盖前者。
+</Aside>
+
+## 自定义页面
+
+`src/pages/` 下的任意 React 组件都会自动注册为包裹在 `SiteShell` 中的路由（将 `pageMeta.layout` 设为 `'bare'` 可独立渲染）。导出字面量 `pageMeta` 对象即可自动生成 `<title>`、`<meta name="description">` 与 `noindex` 标签：
+
+```tsx
+export const pageMeta = {
+  title: 'Quire',
+  description: '极简 AI 原生文档引擎。',
+};
+```
+
+前往 [插件与预设](/zh-cn/docs/plugins-and-presets) 查看 `@judexlabs/quire-preset-judex` 如何仅凭这些公开插槽实现 `HeaderBrand` 与 `Footer`。

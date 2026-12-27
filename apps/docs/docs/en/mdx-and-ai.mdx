@@ -1,0 +1,87 @@
+---
+title: MDX & AI Outputs
+description: Author rich MDX with built-in components, custom static Markdown lowerers, .md mirrors, llms.txt, and mcp-index.json.
+order: 4
+sidebarLabel: MDX & AI Outputs
+---
+
+# MDX & AI Outputs
+
+Quire compiles every `.md` and `.mdx` page through two deterministic pipelines:
+
+1. **Interactive HTML** via `@mdx-js/rollup`, `remark-gfm`, `remark-frontmatter`, `remark-mdx-frontmatter`, `rehype-slug`, `rehype-autolink-headings`, `rehypeRubricCode`, and `rehypeBaseLinks`.
+2. **Static Markdown lowering** via `remark-parse`, `remark-mdx`, `remark-gfm`, and `remark-stringify` with **zero runtime `eval`**.
+
+The second pipeline powers every `.md` mirror, `llms-full.txt`, and `mcp-index.json` so AI agents read clean GFM Markdown instead of raw JSX tags or ESM `import` statements.
+
+## Built-In Components & Lowerers
+
+Every built-in component in `@judexlabs/quire/theme` ships with a paired static Markdown lowerer:
+
+| Component               | Key Props                                                  | Markdown Output                           |
+| ----------------------- | ---------------------------------------------------------- | ----------------------------------------- |
+| `<Aside>` / `<Callout>` | `type` (`note` \| `tip` \| `caution` \| `danger`), `title` | Blockquote with bold heading              |
+| `<Badge>`               | Children text (or `label`)                                 | Inline code span (e.g., `` `Beta` ``)     |
+| `<Card>`                | `title`, `href`                                            | `###` heading (linked when `href` is set) |
+| `<CardGrid>`            | Children                                                   | Flattened child cards                     |
+| `<Steps>`               | Ordered list inside                                        | Numbered Markdown steps                   |
+| `<Tabs>` / `<TabItem>`  | `label` on each `TabItem`                                  | `#### <label>` sections                   |
+
+<Aside type="tip" title="Pass Badge text as children">
+  Write `<Badge>Stable</Badge>` in MDX so both the React renderer and the built-in Markdown lowerer
+  emit identical text.
+</Aside>
+
+## Custom Components with Paired Lowerers
+
+This docs portal registers two custom components in `src/mdx/components.tsx` (auto-discovered by convention) and pairs them with pure TypeScript lowerers in `src/mdx/markdown.ts`:
+
+- `<QuireVersion />` reads `data.versions` — rendered live right here: <QuireVersion />.
+- `<AdapterMatrix />` reads `data.adapters` and emits a responsive UI table in HTML and a GFM table in `.md` mirrors and MCP `read_page`.
+
+### 1. React Component (`src/mdx/components.tsx`)
+
+```tsx
+import { DocsBadge, useQuireData } from '@judexlabs/quire/theme';
+
+export function QuireVersion({ pkg = 'quire' }: { readonly pkg?: string }) {
+  const data = useQuireData<{ readonly versions: Record<string, string> }>();
+  return <DocsBadge variant="note" text={`v${data.versions[pkg] ?? '0.0.0'}`} />;
+}
+
+export const mdxComponents = {
+  QuireVersion,
+};
+```
+
+### 2. Static Lowerer (`src/mdx/markdown.ts`)
+
+```ts
+import type { MarkdownComponentRenderer } from '@judexlabs/quire/core';
+
+export const markdownRenderers: Readonly<Record<string, MarkdownComponentRenderer>> = {
+  QuireVersion(props, _children, context) {
+    const pkg = typeof props['pkg'] === 'string' ? props['pkg'] : 'quire';
+    const versions = context.data['versions'] as Record<string, string> | undefined;
+    return `\`v${versions?.[pkg] ?? '0.0.0'}\``;
+  },
+};
+```
+
+Wire `markdownRenderers` into `quire.config.ts` under `mdx.markdownRenderers`. Any unregistered PascalCase JSX tag, spread attribute, dynamic call expression, disallowed HTML tag, inline `on*` event handler, or unsafe `javascript:`/`vbscript:` URL fails closed with `QUIRE-MDX-001`.
+
+## Static AI Artifacts
+
+| Artifact                                         | Purpose                                                                           |
+| ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `<route>.md` / `<route>/index.md`                | Exact Markdown mirror for every documentation route                               |
+| `/llms.txt`                                      | Compact directory with site summary, portal links, and sidebar-ordered `.md` URLs |
+| `/llms-full.txt`                                 | Concatenated full lowered documentation separated by horizontal rules             |
+| `/<locale>/llms.txt` & `/<locale>/llms-full.txt` | Per-locale indexes emitted when `ai.perLocaleLlms: true`                          |
+| `/mcp-index.json`                                | Structured headings, URLs, descriptions, and lowered Markdown for `POST /mcp`     |
+
+## Supported Code Fence Languages
+
+The built-in Rubric highlighter ships zero-flash dual-theme token styles for: `bash` (`sh`, `shell`, `zsh`), `css`, `diff`, `go`, `html`, `javascript` (`js`), `json`, `jsonc`, `jsx`, `markdown` (`md`), `mdx`, `python` (`py`), `rust` (`rs`), `sql`, `text` (`txt`, `plaintext`), `toml`, `tsx`, `typescript` (`ts`), and `yaml` (`yml`).
+
+Continue to [Theming & Rubric](/docs/theming-and-rubric) to customize styles and slots.

@@ -198,6 +198,37 @@ importers:
         specifier: ^1.11.1
         version: 1.12.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0)(typescript@7.1.2)(vitest@5.1.2)(yaml@2.9.1)
 
+  apps/docs:
+    dependencies:
+      '@judexlabs/quire':
+        specifier: workspace:*
+        version: link:../../packages/quire
+      '@judexlabs/quire-adapter-cloudflare':
+        specifier: workspace:*
+        version: link:../../packages/adapter-cloudflare
+      '@judexlabs/quire-preset-judex':
+        specifier: workspace:*
+        version: link:../../packages/preset-judex
+      lucide-react:
+        specifier: ^1.94.0
+        version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      wrangler:
+        specifier: ^4.176.1
+        version: 4.177.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
+
   examples/l0-docs-only:
     dependencies:
       '@judexlabs/quire':

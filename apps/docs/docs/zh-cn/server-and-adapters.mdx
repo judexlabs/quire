@@ -1,0 +1,84 @@
+---
+title: 服务端与适配器
+description: '在 L2 服务端模式下运行 Quire，启用 Web Fetch API 路由、Accept: text/markdown 协商、只读 /mcp 与四大平台适配器。'
+order: 6
+sidebarLabel: 服务端与适配器
+---
+
+# 服务端与适配器
+
+配置 `output: 'server'` 与适配器后，Quire 会使用可移植的 Web Fetch 运行时（`createQuireServerHandler`）包裹预渲染静态资源。请求按严格顺序分发：
+
+1. **重定向** — `server.redirects` 规则与规范化 `trailingSlash` 跳转（跳过 `POST /mcp`）。
+2. **只读 `/mcp`** — 启用 `server.mcp` 时的 JSON-RPC 2.0 Streamable HTTP 处理器。
+3. **API 路由（`src/api/*`）** — 基于文件的 Web Fetch 处理器，接收 `{ params, url, env, waitUntil, data }`。
+4. **`Accept: text/markdown` 协商** — 返回预生成的 Markdown 镜像，响应头包含 `Content-Type: text/markdown; charset=utf-8` 与 `Vary: Accept`（忽略浏览器通配符回退并尊重 `q=0`）。
+5. **平台回退** — 返回预渲染静态资产（如 Cloudflare 上的 `env.ASSETS`）或执行 SSR。
+
+当 `server.securityHeaders` 为 `true`（默认）时，所有响应均附带 `X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin` 与 `X-Frame-Options: DENY`。
+
+## 适配器矩阵
+
+以下对比表直接从工作区包元数据实时生成（`<AdapterMatrix />`）：
+
+<AdapterMatrix />
+
+## Cloudflare Workers 配置
+
+本站点通过 `@judexlabs/quire-adapter-cloudflare` 与 `wrangler.jsonc` 部署。如缺少关键配置，适配器的校验钩子会报出 `QUIRE-CF-001`：
+
+```jsonc
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "judexlabs-quire",
+  "main": ".quire/server.ts",
+  "compatibility_date": "2026-12-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "quire.judexlabs.com", "custom_domain": true }],
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash",
+    "run_worker_first": ["/api/*", "/mcp", "/docs", "/docs/*", "/zh-cn/docs", "/zh-cn/docs/*"],
+  },
+}
+```
+
+<Aside type="caution" title="覆盖全部多语言文档前缀">
+  同时开启 `i18n` 与 `server.markdownNegotiation` 时，`assets.run_worker_first`
+  必须列出所有非默认语言前缀（例如 `/zh-cn/docs` 与 `/zh-cn/docs/*`），确保 `Accept: text/markdown`
+  请求在命中静态 HTML 之前先进入 Worker。
+</Aside>
+
+## 只读 `/mcp` 端点
+
+`POST /mcp` 基于构建期 `mcp-index.json` 快照暴露三个严格只读的工具：
+
+| 工具          | 参数                                   | 返回内容                                                         |
+| ------------- | -------------------------------------- | ---------------------------------------------------------------- |
+| `list_pages`  | `locale?`                              | `{ locale, title, description, url, markdownPath }` 的 JSON 列表 |
+| `read_page`   | `path?`、`slug?`、`locale?`            | 对应文档的静态降级 Markdown 正文                                 |
+| `search_docs` | `query`、`locale?`、`limit?`（`1–25`） | 按关键词评分排序的文档匹配结果                                   |
+
+非 `POST` 请求返回 `405 Method Not Allowed`（带 `Allow: POST`），永不注册写操作工具。
+
+## Web Fetch API 路由（`src/api/*`）
+
+在 `src/api/` 下导出 HTTP 方法函数（`GET`、`POST`、`PUT`、`PATCH`、`DELETE`、`HEAD`、`OPTIONS`）：
+
+```ts
+import type { QuireApiContext } from '@judexlabs/quire/core';
+
+export function GET(
+  _request: Request,
+  context: QuireApiContext & { readonly data: Readonly<Record<string, unknown>> },
+): Response {
+  return Response.json({
+    ok: true,
+    hasEnv: context.env !== undefined,
+    hasWaitUntil: typeof context.waitUntil === 'function',
+  });
+}
+```
+
+动态参数 `[param]` 与通配段 `[...rest]` 按特异性排序匹配（静态段 > 动态参数 > 通配段）。请继续阅读 [CLI 与校验](/zh-cn/docs/cli-and-check) 了解如何用 `wrangler dev --local` 本地验证 Worker。
