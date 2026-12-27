@@ -169,7 +169,9 @@ describe('Quire dogfooded docs portal (@judexlabs/quire-docs)', () => {
     const buildRes = await runCli(DOCS_DIR, ['build']);
     expect(buildRes.code, `${buildRes.stdout}\n${buildRes.stderr}`).toBe(0);
     buildOk = true;
+  });
 
+  beforeAll(async () => {
     const port = await findFreePort();
     baseUrl = `http://127.0.0.1:${port}`;
     child = spawn(

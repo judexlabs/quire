@@ -86,7 +86,7 @@ export default defineConfig({
   },
   test: {
     passWithNoTests: true,
-    maxWorkers: 2,
+    maxWorkers: 1,
     projects: [
       {
         test: {

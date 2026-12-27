@@ -146,6 +146,7 @@ function assertSecurityHeaders(headers: Headers): void {
 
 describe('nodeAdapter E2E', () => {
   let workDir = '';
+  let serverEntry = '';
   let child: ChildProcess | undefined;
   let baseUrl = '';
 
@@ -166,12 +167,14 @@ describe('nodeAdapter E2E', () => {
     const buildRes = await runCli(workDir, ['build'], { QUIRE_ADAPTER: 'node' });
     expect(buildRes.code, `${buildRes.stdout}\n${buildRes.stderr}`).toBe(0);
 
-    const serverEntry = path.join(workDir, '.output/server/index.mjs');
+    serverEntry = path.join(workDir, '.output/server/index.mjs');
     expect(existsSync(serverEntry)).toBe(true);
     expect(existsSync(path.join(workDir, '.output/public/llms.txt'))).toBe(true);
     expect(existsSync(path.join(workDir, '.output/public/docs/guide.md'))).toBe(true);
     expect(existsSync(path.join(workDir, '.output/public/pagefind/pagefind.js'))).toBe(true);
+  });
 
+  beforeAll(async () => {
     const port = await findFreePort();
     baseUrl = `http://127.0.0.1:${port}`;
     const serverEnv: NodeJS.ProcessEnv = {

@@ -308,7 +308,9 @@ describe('cloudflareAdapter E2E', () => {
       QUIRE_ADAPTER: 'cloudflare',
     });
     expect(checkRes.code, `${checkRes.stdout}\n${checkRes.stderr}`).toBe(0);
+  });
 
+  beforeAll(async () => {
     const port = await findFreePort();
     baseUrl = `http://127.0.0.1:${port}`;
     child = spawn(

@@ -161,9 +161,14 @@ afterEach(async () => {
 
 describe('quire CLI static builds & checks', () => {
   let l0BuildResult: CliRunResult;
+  let l1BuildResult: CliRunResult;
 
   beforeAll(async () => {
     l0BuildResult = await runCli(L0_DIR, ['build']);
+  });
+
+  beforeAll(async () => {
+    l1BuildResult = await runCli(L1_DIR, ['build', '--base', '/quire-demo/']);
   });
 
   it('builds L0 docs-only static output with exact CSS hash parity and passes quire check', async () => {
@@ -217,8 +222,7 @@ describe('quire CLI static builds & checks', () => {
   });
 
   it('builds L1 bilingual app-shell with --base /quire-demo/, custom MDX lowering, and passes quire check', async () => {
-    const buildResult = await runCli(L1_DIR, ['build', '--base', '/quire-demo/']);
-    expect(buildResult.code, `${buildResult.stdout}\n${buildResult.stderr}`).toBe(0);
+    expect(l1BuildResult.code, `${l1BuildResult.stdout}\n${l1BuildResult.stderr}`).toBe(0);
 
     const distDir = path.join(L1_DIR, 'dist');
     const requiredFiles = [
@@ -337,6 +341,7 @@ describe('quire CLI static builds & checks', () => {
 
 describe('repeat L0 build CSS hash parity', () => {
   let firstCssFiles: string[] = [];
+  let rebuildResult: CliRunResult;
 
   beforeAll(async () => {
     const firstBuild = await runCli(L0_DIR, ['build']);
@@ -346,8 +351,11 @@ describe('repeat L0 build CSS hash parity', () => {
     );
   });
 
+  beforeAll(async () => {
+    rebuildResult = await runCli(L0_DIR, ['build']);
+  });
+
   it('produces identical CSS hash on repeat L0 build without .gitignore', async () => {
-    const rebuildResult = await runCli(L0_DIR, ['build']);
     expect(rebuildResult.code, `${rebuildResult.stdout}\n${rebuildResult.stderr}`).toBe(0);
     const cssFilesAfterRebuild = (await readdir(path.join(L0_DIR, 'dist/assets'))).filter((name) =>
       name.endsWith('.css'),
@@ -365,7 +373,9 @@ describe('quire preview server', () => {
   beforeAll(async () => {
     const buildResult = await runCli(L0_DIR, ['build']);
     expect(buildResult.code, `${buildResult.stdout}\n${buildResult.stderr}`).toBe(0);
+  });
 
+  beforeAll(async () => {
     child = spawn(process.execPath, [CLI_PATH, 'preview', '--port', '0', '--host', '127.0.0.1'], {
       cwd: L0_DIR,
       env: { ...process.env, NO_COLOR: '1' },
