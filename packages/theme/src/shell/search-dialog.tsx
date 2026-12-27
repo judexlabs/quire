@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef, type ReactElement } from 'react';
 import { useQuireNavigation } from '../context/navigation.tsx';
 import { useQuireLocale } from '../context/quire-context.tsx';
+import { useQuireMessages } from '../context/use-quire-messages.ts';
 import { DocsSearchDialog, type DocsSearchResult } from '../docs/docs-search-dialog.tsx';
 import { renderSafeMarkedExcerpt } from '../docs/search-helpers.ts';
 import { normalizeBase, rewriteBaseHref } from '../lib/url.ts';
@@ -77,6 +78,7 @@ export function SearchDialog({
 }: SearchDialogProps): ReactElement {
   const { base, navigate } = useQuireNavigation();
   const locale = useQuireLocale();
+  const messages = useQuireMessages();
   const scriptUrl = useMemo(() => resolvePagefindScriptUrl(base), [base]);
   const loaderCacheRef = useRef<{
     readonly loader: (url: string) => Promise<PagefindModule>;
@@ -138,6 +140,18 @@ export function SearchDialog({
       onOpenChange={onOpenChange}
       onSearch={handleSearch}
       onNavigate={navigate}
+      labels={{
+        title: messages.searchDocs,
+        placeholder: messages.searchPlaceholder,
+        emptyPrompt: messages.searchEmptyPrompt,
+        loading: messages.searchLoading,
+        noResults: messages.searchNoResults,
+        unavailable: messages.searchUnavailable,
+        closeLabel: messages.searchClose,
+        navigateHint: messages.searchNavigateHint,
+        selectHint: messages.searchSelectHint,
+        closeHint: messages.searchCloseHint,
+      }}
     />
   );
 }

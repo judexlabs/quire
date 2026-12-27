@@ -1,6 +1,31 @@
 import path from 'node:path';
 import { QuireConfigError } from './config.ts';
-import type { ResolvedQuireConfig } from './types.ts';
+import type { LocalizedText, ResolvedQuireConfig } from './types.ts';
+
+/**
+ * Resolves a string or locale-keyed text map with fallback to `defaultLocale`
+ * and then the first declared entry.
+ */
+export function resolveLocalizedText(
+  value: LocalizedText | undefined,
+  locale: string,
+  defaultLocale = 'en',
+): string {
+  if (value === undefined) {
+    return '';
+  }
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (Object.hasOwn(value, locale) && value[locale] !== undefined) {
+    return value[locale];
+  }
+  if (Object.hasOwn(value, defaultLocale) && value[defaultLocale] !== undefined) {
+    return value[defaultLocale];
+  }
+  const first = Object.values(value)[0];
+  return first ?? '';
+}
 
 function assertSafeRelativeSegment(raw: string, fieldName: string): void {
   const posix = raw.replace(/\\/g, '/');

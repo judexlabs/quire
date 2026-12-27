@@ -34,16 +34,12 @@ Adopt only the surface area your project needs. Every tier shares the same MDX p
 
 ## Packages
 
-| Package                               | Version                                   | Role                                                                                                        |
-| ------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `@judexlabs/quire`                    | <QuireVersion pkg="quire" />              | CLI (`quire`), hidden `.quire/` shell generator, virtual modules, and Web Fetch server runtime              |
-| `@judexlabs/quire-core`               | <QuireVersion pkg="core" />               | Zod v4 config resolver, content scanner, MDX-to-Markdown lowerer, `llms.txt`, sitemap, Pagefind, and checks |
-| `@judexlabs/quire-theme`              | <QuireVersion pkg="theme" />              | Router-agnostic default theme, Rubric neutral OKLCH tokens, Base UI primitives, and slot contracts          |
-| `@judexlabs/quire-preset-judex`       | <QuireVersion pkg="preset-judex" />       | Official Judex Labs preset (`HeaderBrand`, `EcosystemSwitcher`, `Footer`, `_headers`, hygiene check)        |
-| `@judexlabs/quire-adapter-cloudflare` | <QuireVersion pkg="adapter-cloudflare" /> | Cloudflare Workers adapter and `wrangler.jsonc` (`QUIRE-CF-001`) validator                                  |
-| `@judexlabs/quire-adapter-node`       | <QuireVersion pkg="adapter-node" />       | Node.js 24+ Nitro server adapter                                                                            |
-| `@judexlabs/quire-adapter-vercel`     | <QuireVersion pkg="adapter-vercel" />     | Vercel Build Output API v3 adapter                                                                          |
-| `@judexlabs/quire-adapter-netlify`    | <QuireVersion pkg="adapter-netlify" />    | Netlify Functions adapter                                                                                   |
+Quire publishes two public npm packages. Internal workspace layers (`core`, `theme`, and all four platform adapters) are bundled inside `@judexlabs/quire`, with platform SDKs declared as optional peer dependencies.
+
+| Package                         | Version                             | Role                                                                                                                                                                                |
+| ------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@judexlabs/quire`              | <QuireVersion pkg="quire" />        | All-in-one brand-neutral engine: CLI, `./core`, `./theme`, hidden `.quire/` shell, `./server` Web Fetch runtime, and optional `./adapters/{cloudflare,node,vercel,netlify}` entries |
+| `@judexlabs/quire-preset-judex` | <QuireVersion pkg="preset-judex" /> | Optional Judex Labs preset (`HeaderBrand`, `EcosystemSwitcher`, `Footer`, `_headers`, and `JUDEX-HYGIENE-001` guard)                                                                |
 
 ## What Every Build Emits
 

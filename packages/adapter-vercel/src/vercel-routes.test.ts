@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { resolveQuireConfig } from '@judexlabs/quire/core';
+import { resolveQuireConfig } from '@judexlabs/quire-core';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { vercelAdapter } from './index.ts';
 

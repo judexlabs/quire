@@ -1,6 +1,9 @@
 import type {
+  EditLinkConfig,
   FooterConfig,
+  LocalizedText,
   NavItem,
+  QuireUiMessages,
   ResolvedLocaleConfig,
   SidebarGroup,
 } from '@judexlabs/quire-core';
@@ -21,6 +24,14 @@ export interface QuireSiteConfig {
   readonly docs?: {
     readonly basePath?: string;
     readonly sidebar?: 'auto' | readonly SidebarGroup[];
+    readonly editLink?: EditLinkConfig;
+  };
+  readonly seo?: {
+    readonly ogImage?: string;
+    readonly ogImageAlt?: LocalizedText;
+    readonly ogSiteName?: LocalizedText;
+    readonly twitterCard?: 'summary' | 'summary_large_image';
+    readonly jsonLd?: readonly Readonly<Record<string, unknown>>[];
   };
   readonly theme?: {
     readonly nav?: readonly NavItem[];
@@ -42,6 +53,7 @@ export interface QuireLocaleState {
   readonly defaultLocale: string;
   readonly locales: readonly ResolvedLocaleConfig[];
   readonly isMultiLocale: boolean;
+  readonly messages?: QuireUiMessages;
 }
 
 export interface QuireContextProviderProps {

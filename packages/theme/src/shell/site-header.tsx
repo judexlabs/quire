@@ -3,11 +3,13 @@
 import { MenuIcon, SearchIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { QuireLink, useQuireNavigation } from '../context/navigation.tsx';
-import { useQuireConfig, useQuireSlotOptions } from '../context/quire-context.tsx';
+import { useQuireConfig, useQuireLocale, useQuireSlotOptions } from '../context/quire-context.tsx';
+import { useQuireMessages } from '../context/use-quire-messages.ts';
 import { useQuireSlots } from '../context/slots.tsx';
 import { ThemeSwitcher } from '../docs/theme-switcher.tsx';
+import { resolveLocalizedText } from '../lib/i18n.ts';
 import { useTheme } from '../lib/theme.ts';
-import { isExternalHref, stripBasePrefix } from '../lib/url.ts';
+import { isExternalHref, stripBasePrefix, toLocalizedHref } from '../lib/url.ts';
 import { cn } from '../lib/utils.ts';
 import { Button } from '../ui/button.tsx';
 import {
@@ -31,6 +33,7 @@ function normalizePathForMatch(pathname: string): string {
 
 function isNavItemActive(
   href: string,
+  rawHref: string,
   match: 'exact' | 'prefix' | undefined,
   currentPathname: string,
   base: string,
@@ -40,7 +43,8 @@ function isNavItemActive(
   }
   const current = normalizePathForMatch(stripBasePrefix(currentPathname, base));
   const target = normalizePathForMatch(href);
-  if (match === 'exact' || target === '/') {
+  const rawTarget = normalizePathForMatch(rawHref);
+  if (match === 'exact' || rawTarget === '/' || target === '/') {
     return current === target;
   }
   return current === target || current.startsWith(`${target}/`);
@@ -51,6 +55,8 @@ function isNavItemActive(
  */
 export function SiteHeader({ onOpenSearch, className }: SiteHeaderProps): ReactElement {
   const config = useQuireConfig();
+  const locale = useQuireLocale();
+  const messages = useQuireMessages();
   const slotOptions = useQuireSlotOptions();
   const slots = useQuireSlots();
   const { pathname, base } = useQuireNavigation();
@@ -60,6 +66,14 @@ export function SiteHeader({ onOpenSearch, className }: SiteHeaderProps): ReactE
   const HeaderBrand = slots.HeaderBrand;
   const HeaderActions = slots.HeaderActions;
   const HeaderExtra = slots.HeaderExtra;
+  const brandHref = config.i18n !== undefined ? toLocalizedHref('/', locale.code, config) : '/';
+
+  const resolveNavHref = (item: (typeof navItems)[number]): string => {
+    if (item.external === true || isExternalHref(item.href) || item.localize === false) {
+      return item.href;
+    }
+    return config.i18n !== undefined ? toLocalizedHref(item.href, locale.code, config) : item.href;
+  };
 
   return (
     <header
@@ -80,7 +94,7 @@ export function SiteHeader({ onOpenSearch, className }: SiteHeaderProps): ReactE
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Navigation menu"
+                    aria-label={messages.navMenu}
                     className="md:hidden"
                   />
                 }
@@ -89,7 +103,9 @@ export function SiteHeader({ onOpenSearch, className }: SiteHeaderProps): ReactE
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-auto min-w-44 md:hidden">
                 {navItems.map((item) => {
-                  const active = isNavItemActive(item.href, item.match, pathname, base);
+                  const href = resolveNavHref(item);
+                  const label = resolveLocalizedText(item.label, locale.code, locale.defaultLocale);
+                  const active = isNavItemActive(href, item.href, item.match, pathname, base);
                   return (
                     <DropdownMenuItem
                       key={item.href}
@@ -97,13 +113,13 @@ export function SiteHeader({ onOpenSearch, className }: SiteHeaderProps): ReactE
                       className={cn(active && 'bg-muted font-medium text-foreground')}
                       render={
                         <QuireLink
-                          href={item.href}
+                          href={href}
                           target={item.external ? '_blank' : undefined}
                           aria-current={active ? 'page' : undefined}
                         />
                       }
                     >
-                      {item.label}
+                      {label}
                     </DropdownMenuItem>
                   );
                 })}
@@ -114,20 +130,22 @@ export function SiteHeader({ onOpenSearch, className }: SiteHeaderProps): ReactE
             <HeaderBrand slotOptions={slotOptions} />
           ) : (
             <QuireLink
-              href="/"
+              href={brandHref}
               className="truncate text-sm font-semibold tracking-[-0.015em] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
             >
               {config.site.title}
             </QuireLink>
           )}
           {navItems.length > 0 ? (
-            <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+            <nav aria-label={messages.primaryNav} className="hidden items-center gap-1 md:flex">
               {navItems.map((item) => {
-                const active = isNavItemActive(item.href, item.match, pathname, base);
+                const href = resolveNavHref(item);
+                const label = resolveLocalizedText(item.label, locale.code, locale.defaultLocale);
+                const active = isNavItemActive(href, item.href, item.match, pathname, base);
                 return (
                   <QuireLink
                     key={item.href}
-                    href={item.href}
+                    href={href}
                     target={item.external ? '_blank' : undefined}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
@@ -137,7 +155,7 @@ export function SiteHeader({ onOpenSearch, className }: SiteHeaderProps): ReactE
                         : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                     )}
                   >
-                    {item.label}
+                    {label}
                   </QuireLink>
                 );
               })}
@@ -151,17 +169,27 @@ export function SiteHeader({ onOpenSearch, className }: SiteHeaderProps): ReactE
               type="button"
               variant="outline"
               size="sm"
-              aria-label="Search documentation"
+              aria-label={messages.searchDocs}
               onClick={onOpenSearch}
               className="gap-2 text-muted-foreground hover:text-foreground"
             >
               <SearchIcon className="size-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Search</span>
+              <span className="hidden sm:inline">{messages.search}</span>
               <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
             </Button>
           ) : null}
           <LocaleSwitcher />
-          <ThemeSwitcher value={theme} onValueChange={setTheme} />
+          <ThemeSwitcher
+            value={theme}
+            onValueChange={setTheme}
+            labels={{
+              ariaLabel: messages.switchTheme,
+              label: messages.theme,
+              light: messages.themeLight,
+              dark: messages.themeDark,
+              system: messages.themeSystem,
+            }}
+          />
           {HeaderActions !== undefined ? <HeaderActions slotOptions={slotOptions} /> : null}
         </div>
       </div>

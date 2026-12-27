@@ -4,19 +4,19 @@ import type { QuireAdapter } from '@judexlabs/quire/core';
 async function resolveAdapter(name: string): Promise<QuireAdapter> {
   switch (name) {
     case 'cloudflare': {
-      const { cloudflareAdapter } = await import('@judexlabs/quire-adapter-cloudflare');
+      const { cloudflareAdapter } = await import('@judexlabs/quire/adapters/cloudflare');
       return cloudflareAdapter();
     }
     case 'vercel': {
-      const { vercelAdapter } = await import('@judexlabs/quire-adapter-vercel');
+      const { vercelAdapter } = await import('@judexlabs/quire/adapters/vercel');
       return vercelAdapter();
     }
     case 'netlify': {
-      const { netlifyAdapter } = await import('@judexlabs/quire-adapter-netlify');
+      const { netlifyAdapter } = await import('@judexlabs/quire/adapters/netlify');
       return netlifyAdapter();
     }
     case 'node': {
-      const { nodeAdapter } = await import('@judexlabs/quire-adapter-node');
+      const { nodeAdapter } = await import('@judexlabs/quire/adapters/node');
       return nodeAdapter();
     }
     default:

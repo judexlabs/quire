@@ -511,4 +511,90 @@ describe('Fix Round 1 regressions', () => {
     expect(rootRoute).toContain('router.navigate(parseRouterTarget(href))');
     expect(rootRoute).not.toContain('<Link to={target}');
   });
+
+  it('parses localized pageMeta with nested head/jsonLd and satisfies, emits buildQuirePageHead routes, and wires editUrl/zh-cn breadcrumbs', async () => {
+    const rootDir = await makeTempProject();
+    await writeDoc(rootDir, 'docs/en/index.mdx', 'Docs', 'English docs');
+    await writeDoc(rootDir, 'docs/en/guide.mdx', 'Guide', 'English guide');
+    await writeDoc(rootDir, 'docs/zh-cn/index.mdx', '文档', '中文文档');
+    await writeDoc(rootDir, 'docs/zh-cn/guide.mdx', '指南', '中文指南');
+
+    await mkdir(path.join(rootDir, 'src', 'pages'), { recursive: true });
+    await writeFile(
+      path.join(rootDir, 'src', 'pages', 'index.tsx'),
+      [
+        "import type { PageMeta } from '@judexlabs/quire/core';",
+        'export const pageMeta = {',
+        '  // localized titles',
+        "  title: { en: 'Home EN', 'zh-cn': '中文首页' },",
+        "  description: { en: 'Desc EN', 'zh-cn': '中文描述' },",
+        "  head: [{ tag: 'meta', attrs: { name: 'author', content: 'Acme' } }],",
+        "  jsonLd: [{ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Acme' }],",
+        '} satisfies PageMeta;',
+        'export default function Home() { return <main>Home</main>; }',
+        '',
+      ].join('\n'),
+    );
+
+    const config = await resolveQuireConfig(
+      {
+        site: { title: 'SEO Site', url: 'https://docs.example.com' },
+        i18n: {
+          defaultLocale: 'en',
+          locales: {
+            en: { label: 'English', lang: 'en' },
+            'zh-cn': { label: '简体中文', lang: 'zh-CN' },
+          },
+        },
+        docs: {
+          editLink: {
+            pattern: 'https://github.com/acme/docs/blob/main/:path',
+          },
+        },
+      },
+      rootDir,
+      { hasCustomHome: true },
+    );
+    const { docs } = await scanDocs(config);
+    const sidebars = {
+      en: resolveSidebar(docs, config, { locale: 'en' }),
+      'zh-cn': resolveSidebar(docs, config, { locale: 'zh-cn' }),
+    };
+
+    const result = await generateQuireShell(config, { docs, sidebars });
+    const zhHomeRoute = await readFile(
+      path.join(result.quireDir, 'routes', 'zh-cn', 'index.tsx'),
+      'utf8',
+    );
+    expect(zhHomeRoute).toContain('buildQuirePageHead');
+    expect(zhHomeRoute).toContain('中文首页');
+    expect(zhHomeRoute).toContain('中文描述');
+    expect(zhHomeRoute).toContain('SoftwareApplication');
+    expect(zhHomeRoute).toContain('"author"');
+    expect(zhHomeRoute).toContain('const PAGE_LOCALE = "zh-cn";');
+
+    const docsRoute = await readFile(path.join(result.quireDir, 'routes', 'docs', '$.tsx'), 'utf8');
+    expect(docsRoute).toContain('buildQuirePageHead');
+    expect(docsRoute).toContain('editUrl={entry.editUrl}');
+    expect(docsRoute).toContain('filePath={entry.filePath}');
+
+    const plugin = createQuireVitePlugin(config, { docs, sidebars, data: {} });
+    const singlePlugin = Array.isArray(plugin) ? plugin[0] : plugin;
+    if (
+      !singlePlugin ||
+      typeof singlePlugin !== 'object' ||
+      !('resolveId' in singlePlugin) ||
+      !('load' in singlePlugin)
+    ) {
+      throw new Error('Expected a Vite plugin object.');
+    }
+    const resolveId = singlePlugin.resolveId as (id: string) => string | null;
+    const load = singlePlugin.load as (id: string) => string | null;
+    const manifestCode = load(resolveId('virtual:quire/docs-manifest') ?? '') ?? '';
+    expect(manifestCode).toContain('"filePath":"docs/zh-cn/guide.mdx"');
+    expect(manifestCode).toContain(
+      '"editUrl":"https://github.com/acme/docs/blob/main/docs/zh-cn/guide.mdx"',
+    );
+    expect(manifestCode).toContain('"label":"文档"');
+  });
 });

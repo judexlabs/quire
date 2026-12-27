@@ -1,7 +1,12 @@
 export type * from './types.ts';
 export { QuireConfigError, defineConfig, quireConfigSchema, resolveQuireConfig } from './config.ts';
 export { collectPluginContributions, mergeConfigPatch } from './plugin.ts';
-export { resolveLocaleDir, toLocalizedPath, toMarkdownMirrorPath } from './i18n.ts';
+export {
+  resolveLocaleDir,
+  resolveLocalizedText,
+  toLocalizedPath,
+  toMarkdownMirrorPath,
+} from './i18n.ts';
 export { scanDocs, type DocRecord, type ScanDocsResult } from './content.ts';
 export { resolveSidebar, type ResolveSidebarOptions } from './sidebar.ts';
 export { rehypeBaseLinks, rewriteBaseHref } from './rehype-base-links.ts';

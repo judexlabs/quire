@@ -19,9 +19,30 @@ import type { ReactElement } from 'react';
 import type { QuireDocsData } from '../mdx/data-types.ts';
 
 export const pageMeta = {
-  title: 'Quire — Minimal AI-native documentation engine',
-  description:
-    'Progressive L0/L1/L2 documentation engine built on TanStack Start, React 19, Vite 8, and Rubric neutral OKLCH tokens.',
+  title: {
+    en: 'Quire — Minimal AI-native documentation engine',
+    'zh-cn': 'Quire — 极简 AI 原生文档引擎',
+  },
+  description: {
+    en: 'Progressive L0/L1/L2 documentation engine built on TanStack Start, React 19, Vite 8, and Rubric neutral OKLCH tokens.',
+    'zh-cn':
+      '基于 TanStack Start、React 19、Vite 8 与 Rubric 中性 OKLCH 设计令牌的渐进式 L0/L1/L2 文档引擎。',
+  },
+  jsonLd: [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'Quire',
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'macOS, Linux, Windows',
+      url: 'https://quire.judexlabs.com',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+    },
+  ],
 };
 
 interface TierExample {
@@ -82,11 +103,12 @@ const TIER_EXAMPLES: readonly TierExample[] = [
       'Opt into output: "server" with a platform adapter for live Accept: text/markdown negotiation, read-only /mcp, and Web Fetch src/api/* routes.',
     summaryZh:
       '开启 output: "server" 并接入平台适配器，获得实时 Accept: text/markdown 协商、只读 /mcp 端点以及 Web Fetch src/api/* 路由。',
-    installCmd: 'pnpm add @judexlabs/quire @judexlabs/quire-adapter-cloudflare react react-dom',
+    installCmd:
+      'pnpm add @judexlabs/quire react react-dom && pnpm add -D @cloudflare/vite-plugin wrangler',
     files: 'quire.config.ts\nwrangler.jsonc\nsrc/api/ping.ts\ndocs/{en,zh-cn}/*.mdx',
     snippet: [
       "import { defineConfig } from '@judexlabs/quire';",
-      "import { cloudflareAdapter } from '@judexlabs/quire-adapter-cloudflare';",
+      "import { cloudflareAdapter } from '@judexlabs/quire/adapters/cloudflare';",
       '',
       'export default defineConfig({',
       "  site: { title: 'My Docs', url: 'https://docs.example.com' },",

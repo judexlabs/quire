@@ -365,6 +365,79 @@ describe('resolveQuireConfig', () => {
     ).rejects.toMatchObject({ code: 'QUIRE-CFG-003' });
   });
 
+  it('resolves localized nav, sidebar, editLink, theme.fonts, i18n messages, and additive seo.jsonLd', async () => {
+    const dir = await makeTempDir('quire-i18n-seo-');
+    const orgJsonLd = { '@context': 'https://schema.org', '@type': 'Organization', name: 'Acme' };
+    const appJsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'Acme Docs',
+    };
+
+    const resolved = await resolveQuireConfig(
+      {
+        site: { title: 'Acme', url: 'https://docs.example.com' },
+        i18n: {
+          defaultLocale: 'en',
+          locales: {
+            en: { label: 'English', lang: 'en', messages: { docsLabel: 'Guides' } },
+            'zh-cn': { label: '简体中文', lang: 'zh-CN', messages: { docsLabel: '指南' } },
+          },
+        },
+        docs: {
+          editLink: {
+            pattern: 'https://github.com/acme/docs/blob/main/:path',
+            label: { en: 'Edit page', 'zh-cn': '编辑此页' },
+          },
+          sidebar: [
+            {
+              title: { en: 'Start', 'zh-cn': '开始' },
+              items: [{ title: { en: 'Intro', 'zh-cn': '简介' }, slug: 'intro' }],
+            },
+          ],
+        },
+        theme: {
+          fonts: false,
+          nav: [{ label: { en: 'Docs', 'zh-cn': '文档' }, href: '/docs' }],
+          footer: {
+            copyright: { en: '© Acme', 'zh-cn': '© Acme 中文' },
+          },
+        },
+        seo: {
+          ogImage: '/og.png',
+          ogImageAlt: { en: 'Acme cover', 'zh-cn': 'Acme 封面' },
+          ogSiteName: { en: 'Acme Docs', 'zh-cn': 'Acme 文档' },
+          twitterCard: 'summary_large_image',
+          jsonLd: [appJsonLd],
+        },
+        plugins: [
+          {
+            name: 'seo-plugin',
+            config: {
+              seo: {
+                jsonLd: [orgJsonLd],
+              },
+            },
+          },
+        ],
+      },
+      dir,
+    );
+
+    expect(resolved.theme.fonts).toBe(false);
+    expect(resolved.docs.editLink).toEqual({
+      pattern: 'https://github.com/acme/docs/blob/main/:path',
+      label: { en: 'Edit page', 'zh-cn': '编辑此页' },
+    });
+    expect(resolved.i18n?.locales['zh-cn']?.messages).toEqual({ docsLabel: '指南' });
+    expect(resolved.theme.nav).toEqual([{ label: { en: 'Docs', 'zh-cn': '文档' }, href: '/docs' }]);
+    expect(resolved.seo.ogImage).toBe('/og.png');
+    expect(resolved.seo.ogImageAlt).toEqual({ en: 'Acme cover', 'zh-cn': 'Acme 封面' });
+    expect(resolved.seo.ogSiteName).toEqual({ en: 'Acme Docs', 'zh-cn': 'Acme 文档' });
+    expect(resolved.seo.twitterCard).toBe('summary_large_image');
+    expect(resolved.seo.jsonLd).toEqual([orgJsonLd, appJsonLd]);
+  });
+
   it('rejects traversal and absolute paths in docs.dir, pages.dir, and server.apiDir', async () => {
     const dir = await makeTempDir('quire-dir-traversal-');
     const winAbs = ['C:', 'Windows'].join('\\');

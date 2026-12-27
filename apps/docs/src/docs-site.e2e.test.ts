@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -226,8 +226,8 @@ describe('Quire dogfooded docs portal (@judexlabs/quire-docs)', () => {
         path.join(DIST_CLIENT_DIR, `${localePrefix}/server-and-adapters.md`),
         'utf8',
       );
-      expect(adaptersMirror).toContain('@judexlabs/quire-adapter-cloudflare');
-      expect(adaptersMirror).toContain('@judexlabs/quire-adapter-netlify');
+      expect(adaptersMirror).toContain('@judexlabs/quire/adapters/cloudflare');
+      expect(adaptersMirror).toContain('@judexlabs/quire/adapters/netlify');
 
       const indexMirror = await readFile(
         path.join(DIST_CLIENT_DIR, `${localePrefix}/index.md`),
@@ -261,6 +261,9 @@ describe('Quire dogfooded docs portal (@judexlabs/quire-docs)', () => {
       0,
     );
     expect(totalPages).toBeGreaterThanOrEqual(16);
+
+    const assetsDir = await readdir(path.join(DIST_CLIENT_DIR, 'assets'));
+    expect(assetsDir.some((name) => name.endsWith('.woff2'))).toBe(true);
   });
 
   it('serves live bilingual HTML, Accept: text/markdown negotiation, redirects, and read-only /mcp via wrangler dev --local', async () => {
@@ -272,16 +275,39 @@ describe('Quire dogfooded docs portal (@judexlabs/quire-docs)', () => {
     expect(homeEnHtml).toContain('0.1.0');
     expect(homeEnHtml).toContain('data-slot="judex-header-brand"');
     expect(homeEnHtml).toContain('data-slot="judex-footer"');
+    expect(homeEnHtml).toContain('rel="canonical"');
+    expect(homeEnHtml).toContain('href="https://quire.judexlabs.com/"');
+    expect(homeEnHtml).toContain('hrefLang="zh-CN"');
+    expect(homeEnHtml).toContain('hrefLang="x-default"');
+    expect(homeEnHtml).toContain('property="og:image"');
+    expect(homeEnHtml).toContain('application/ld+json');
+    expect(homeEnHtml).toContain('SoftwareApplication');
 
     const homeZh = await fetch(`${baseUrl}/zh-cn`, { headers: { accept: 'text/html' } });
     expect(homeZh.status).toBe(200);
     expect(homeZh.headers.get('content-type')).toContain('text/html');
-    expect(await homeZh.text()).toContain('文档');
+    const homeZhHtml = await homeZh.text();
+    expect(homeZhHtml).toContain('文档');
+    expect(homeZhHtml).toContain('<title>Quire — 极简 AI 原生文档引擎</title>');
+    expect(homeZhHtml).toContain('https://quire.judexlabs.com/zh-cn');
 
     const docsEnHtml = await fetch(`${baseUrl}/docs`, { headers: { accept: 'text/html' } });
     expect(docsEnHtml.status).toBe(200);
     expect(docsEnHtml.headers.get('content-type')).toContain('text/html');
     assertSecurityHeaders(docsEnHtml.headers);
+    const docsEnHtmlText = await docsEnHtml.text();
+    expect(docsEnHtmlText).toContain('rel="canonical"');
+    expect(docsEnHtmlText).toContain('https://quire.judexlabs.com/docs');
+    expect(docsEnHtmlText).toContain('rubric-heading-anchor');
+    expect(docsEnHtmlText).toContain('application/ld+json');
+    expect(docsEnHtmlText).not.toContain('quire-heading-anchor');
+
+    const docsZhHtml = await fetch(`${baseUrl}/zh-cn/docs`, { headers: { accept: 'text/html' } });
+    expect(docsZhHtml.status).toBe(200);
+    const docsZhHtmlText = await docsZhHtml.text();
+    expect(docsZhHtmlText).toContain('本页目录');
+    expect(docsZhHtmlText).toContain('在 GitHub 上编辑此页');
+    expect(docsZhHtmlText).toContain('https://github.com/judexlabs/quire/blob/release/apps/docs/');
 
     const docsEnMd = await fetch(`${baseUrl}/docs`, { headers: { accept: 'text/markdown' } });
     expect(docsEnMd.status).toBe(200);
@@ -309,7 +335,7 @@ describe('Quire dogfooded docs portal (@judexlabs/quire-docs)', () => {
     expect(adaptersMd.status).toBe(200);
     expect(adaptersMd.headers.get('content-type')).toBe('text/markdown; charset=utf-8');
     const adaptersMdText = await adaptersMd.text();
-    expect(adaptersMdText).toContain('@judexlabs/quire-adapter-cloudflare');
+    expect(adaptersMdText).toContain('@judexlabs/quire/adapters/cloudflare');
     expect(RAW_JSX_PATTERN.test(stripMarkdownCode(adaptersMdText))).toBe(false);
 
     const slashRes = await fetch(`${baseUrl}/docs/`, { redirect: 'manual' });
@@ -369,7 +395,7 @@ describe('Quire dogfooded docs portal (@judexlabs/quire-docs)', () => {
       result: { content: readonly { text: string }[] };
     };
     const readEnText = readEnJson.result.content[0]?.text ?? '';
-    expect(readEnText).toContain('@judexlabs/quire-adapter-cloudflare');
+    expect(readEnText).toContain('@judexlabs/quire/adapters/cloudflare');
     expect(RAW_JSX_PATTERN.test(stripMarkdownCode(readEnText))).toBe(false);
 
     const readZhRes = await fetch(`${baseUrl}/mcp`, {

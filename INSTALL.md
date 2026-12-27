@@ -37,14 +37,16 @@ pnpm check
 
 ## 2. Optional Server Adapters (L2)
 
-To enable `output: 'server'` (live `Accept: text/markdown` negotiation, read-only `POST /mcp`, redirects, and `src/api/*` Web Fetch routes), install one platform adapter:
+All four server adapters are bundled inside `@judexlabs/quire` as subpath exports (`@judexlabs/quire/adapters/{cloudflare,node,vercel,netlify}`) with optional peer dependencies — static L0/L1 sites never install `wrangler`, `@cloudflare/vite-plugin`, or `nitro`.
 
-| Target Platform    | Install Command                                                        |
-| :----------------- | :--------------------------------------------------------------------- |
-| Cloudflare Workers | `pnpm add @judexlabs/quire-adapter-cloudflare && pnpm add -D wrangler` |
-| Node.js 24+        | `pnpm add @judexlabs/quire-adapter-node`                               |
-| Vercel             | `pnpm add @judexlabs/quire-adapter-vercel`                             |
-| Netlify            | `pnpm add @judexlabs/quire-adapter-netlify`                            |
+To enable `output: 'server'` (live `Accept: text/markdown` negotiation, read-only `POST /mcp`, redirects, and `src/api/*` Web Fetch routes), install only the peer dependency for your target platform:
+
+| Target Platform    | Subpath Import                         | Optional Peer Install Command                  |
+| :----------------- | :------------------------------------- | :--------------------------------------------- |
+| Cloudflare Workers | `@judexlabs/quire/adapters/cloudflare` | `pnpm add -D @cloudflare/vite-plugin wrangler` |
+| Node.js 24+        | `@judexlabs/quire/adapters/node`       | `pnpm add -D nitro`                            |
+| Vercel             | `@judexlabs/quire/adapters/vercel`     | `pnpm add -D nitro`                            |
+| Netlify            | `@judexlabs/quire/adapters/netlify`    | `pnpm add -D nitro`                            |
 
 Optional organization preset for Judex Labs sites:
 
@@ -70,18 +72,18 @@ node tools/verify-hygiene.mjs
 
 ### Root Scripts
 
-| Script              | Command                                       | Purpose                                                  |
-| :------------------ | :-------------------------------------------- | :------------------------------------------------------- |
-| `pnpm build`        | Workspace package builds                      | Build `core`, `theme`, `quire`, all adapters, and preset |
-| `pnpm check`        | `vp check --deny-warnings && vp test`         | Format, `@judexlabs/remand-lint`, typecheck, and tests   |
-| `pnpm lint`         | `vp check --deny-warnings`                    | Lint, formatting check, and typecheck                    |
-| `pnpm format`       | `vp fmt`                                      | Format repository files                                  |
-| `pnpm test`         | `vp test`                                     | Run unit, contract, and 4-platform E2E tests             |
-| `pnpm sync:rubric`  | `node scripts/sync-rubric.ts`                 | Refresh Rubric UI primitives and tokens in `theme`       |
-| `pnpm docs:dev`     | `pnpm --filter @judexlabs/quire-docs dev`     | Start local dev server for `apps/docs`                   |
-| `pnpm docs:build`   | `pnpm --filter @judexlabs/quire-docs build`   | Build the dogfooded `apps/docs` Worker bundle            |
-| `pnpm docs:check`   | `pnpm --filter @judexlabs/quire-docs check`   | Run `quire check` on `apps/docs`                         |
-| `pnpm docs:preview` | `pnpm --filter @judexlabs/quire-docs preview` | Preview built `apps/docs` locally                        |
+| Script              | Command                                       | Purpose                                                                             |
+| :------------------ | :-------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `pnpm build`        | Workspace package builds                      | Build internal `core`, `theme`, `adapter-*`, bundled `@judexlabs/quire`, and preset |
+| `pnpm check`        | `vp check --deny-warnings && vp test`         | Format, `@judexlabs/remand-lint`, typecheck, and tests                              |
+| `pnpm lint`         | `vp check --deny-warnings`                    | Lint, formatting check, and typecheck                                               |
+| `pnpm format`       | `vp fmt`                                      | Format repository files                                                             |
+| `pnpm test`         | `vp test`                                     | Run unit, contract, and 4-platform E2E tests                                        |
+| `pnpm sync:rubric`  | `node scripts/sync-rubric.ts`                 | Refresh Rubric UI primitives and tokens in `theme`                                  |
+| `pnpm docs:dev`     | `pnpm --filter @judexlabs/quire-docs dev`     | Start local dev server for `apps/docs`                                              |
+| `pnpm docs:build`   | `pnpm --filter @judexlabs/quire-docs build`   | Build the dogfooded `apps/docs` Worker bundle                                       |
+| `pnpm docs:check`   | `pnpm --filter @judexlabs/quire-docs check`   | Run `quire check` on `apps/docs`                                                    |
+| `pnpm docs:preview` | `pnpm --filter @judexlabs/quire-docs preview` | Preview built `apps/docs` locally                                                   |
 
 ---
 

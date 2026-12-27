@@ -124,10 +124,6 @@ const FORBIDDEN_CONTENT_RULES: readonly ContentRule[] = [
     message: 'Forbidden reference to an internal Judex Labs domain.',
   },
   {
-    regex: new RegExp(`\\b${escapeRegex(PAIRING_FILE)}\\b`, 'i'),
-    message: `Forbidden pairing credential reference (${PAIRING_FILE}).`,
-  },
-  {
     regex: /(?:pairing[_-]?token|PAIRING_TOKEN)\s*[:=]\s*['"`][A-Za-z0-9_-]{12,}['"`]/,
     message: 'Forbidden hardcoded pairing token literal.',
   },

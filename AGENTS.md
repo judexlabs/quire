@@ -16,19 +16,24 @@ message is publicly visible.
 
 ## Repository Layout
 
-- `packages/core` (`@judexlabs/quire-core`) — framework-agnostic config, plugin,
-  i18n, content scanner, MDX pipeline, static AST Markdown lowering, AI/SEO/
-  Pagefind builders, and deterministic `quire check`.
-- `packages/theme` (`@judexlabs/quire-theme`) — router-agnostic default theme
-  and UI primitives. _(planned)_
-- `packages/quire` (`@judexlabs/quire`) — CLI, TanStack Start / Vite+ shell,
-  virtual modules, and L2 Fetch runtime. _(planned)_
-- `packages/adapter-{cloudflare,vercel,netlify,node}` — optional peer-installed
-  server adapters. _(planned)_
-- `packages/preset-judex` — optional organization preset isolated from core,
-  theme, and CLI packages. _(planned)_
-- `apps/docs` — dogfooded documentation site. _(planned)_
-- `examples/` — progressive L0/L1/L2 verification fixtures. _(planned)_
+- `packages/quire` (`@judexlabs/quire`, public) — all-in-one brand-neutral
+  engine bundling internal `core`, `theme`, and all 4 platform adapters
+  (`./core`, `./theme`, `./server`, `./adapters/{cloudflare,node,vercel,netlify}`),
+  CLI (`quire`), hidden `.quire/` TanStack Start / Vite 8 shell generator, and
+  virtual modules. Platform SDKs (`@cloudflare/vite-plugin`, `wrangler`,
+  `nitro`) are optional `peerDependencies`.
+- `packages/preset-judex` (`@judexlabs/quire-preset-judex`, public) — optional
+  organization preset isolated from `@judexlabs/quire`.
+- `packages/core` (`@judexlabs/quire-core`, `"private": true`) — internal
+  framework-agnostic config, plugin, i18n, content scanner, MDX pipeline,
+  static AST Markdown lowering, AI/SEO/Pagefind builders, and `quire check`.
+- `packages/theme` (`@judexlabs/quire-theme`, `"private": true`) — internal
+  router-agnostic default theme, Rubric neutral OKLCH tokens, self-hosted
+  variable fonts, i18n UI messages, SEO `<head>` builder, and 9 typed slots.
+- `packages/adapter-{cloudflare,vercel,netlify,node}` (`"private": true`) —
+  internal platform adapter implementations bundled into `@judexlabs/quire`.
+- `apps/docs` — dogfooded bilingual L2 Cloudflare docs portal.
+- `examples/` — progressive L0/L1/L2 verification fixtures.
 
 ## Public Hygiene & Security Boundaries
 
@@ -66,3 +71,10 @@ pnpm check
   `vi.spyOn`, `vi.mock`).
 - Inspect `git status` and `git diff` before committing. Do not run `git push`,
   `pnpm publish`, or `wrangler deploy` without explicit user confirmation.
+
+### Release & npm Trusted Publishing (OIDC)
+
+- Pushing a unified tag `v<semver>` publishes both public packages (`@judexlabs/quire` and `@judexlabs/quire-preset-judex`) via `.github/workflows/release.yml` (also runnable via `workflow_dispatch` with `tag`).
+- Single-package tags (`@judexlabs/quire@<semver>` or `@judexlabs/quire-preset-judex@<semver>`) publish only the targeted package (marking only stable unified tags or stable `@judexlabs/quire` tags as GitHub `--latest`).
+- Verify locally before tagging: `node scripts/verify-release-tag.ts --tag v<semver>` and `pnpm smoke:pack` (packs both tarballs, asserts zero unpublished internal package references and zero `node:` leaks in browser/edge bundles, and runs isolated L0 static + L2 Cloudflare standalone consumer builds/checks).
+- **npmjs.com Trusted Publisher settings** (configure on both packages): Publisher `GitHub Actions`, owner `judexlabs`, repository `quire`, workflow filename `release.yml`, blank environment name.

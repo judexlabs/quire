@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import type { QuireAdapter } from '@judexlabs/quire/core';
+import type { QuireAdapter } from '@judexlabs/quire-core';
 import { nitro, type NitroPluginConfig } from 'nitro/vite';
 
 export interface NetlifyAdapterOptions {
@@ -34,7 +34,7 @@ const DEFAULT_NETLIFY_HEADERS = [
 export function netlifyAdapter(options?: NetlifyAdapterOptions): QuireAdapter {
   const staticOutDir = options?.outputDir ?? 'dist';
   return {
-    name: '@judexlabs/quire-adapter-netlify',
+    name: '@judexlabs/quire/adapters/netlify',
     nitroPreset: 'netlify',
     staticOutDir,
     vitePlugins: () => [

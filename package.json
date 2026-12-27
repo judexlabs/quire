@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter @judexlabs/quire-core build && pnpm --filter @judexlabs/quire-theme build && pnpm --filter @judexlabs/quire build && pnpm --filter '@judexlabs/quire-adapter-*' build && pnpm --filter @judexlabs/quire-preset-judex build",
+    "build": "pnpm --filter @judexlabs/quire-core build && pnpm --filter @judexlabs/quire-theme build && pnpm --filter '@judexlabs/quire-adapter-*' build && pnpm --filter @judexlabs/quire build && pnpm --filter @judexlabs/quire-preset-judex build",
     "check": "vp check --deny-warnings && vp test",
     "docs:build": "pnpm --filter @judexlabs/quire-docs build",
     "docs:check": "pnpm --filter @judexlabs/quire-docs check",
@@ -13,6 +13,9 @@
     "docs:preview": "pnpm --filter @judexlabs/quire-docs preview",
     "format": "vp fmt",
     "lint": "vp check --deny-warnings",
+    "release:verify": "node scripts/verify-release-tag.ts",
+    "smoke:pack": "node scripts/smoke-pack.ts",
+    "smoke:pack:check": "node scripts/smoke-pack.ts --check-only",
     "sync:rubric": "node scripts/sync-rubric.ts",
     "test": "vp test"
   },

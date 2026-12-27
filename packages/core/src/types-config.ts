@@ -7,6 +7,7 @@ import type {
   PortalLink,
   RedirectRule,
 } from './types-common.ts';
+import type { EditLinkConfig, LocalizedText, QuireUiMessages } from './types-i18n.ts';
 import type { MarkdownComponentRenderer, SidebarGroup } from './types-content.ts';
 import type { MdxPluggable, QuireDataSource } from './types-diagnostics.ts';
 import type { QuireBuildContext, QuireCheckHook } from './types-hooks.ts';
@@ -41,6 +42,7 @@ export interface QuireConfig {
     readonly basePath?: string;
     readonly sidebar?: 'auto' | readonly SidebarGroup[];
     readonly frontmatterSchema?: z.ZodType;
+    readonly editLink?: EditLinkConfig;
   };
   readonly pages?: {
     readonly dir?: string;
@@ -54,6 +56,7 @@ export interface QuireConfig {
   };
   readonly theme?: {
     readonly css?: string;
+    readonly fonts?: boolean;
     readonly nav?: readonly NavItem[];
     readonly footer?: FooterConfig;
     readonly slots?: string;
@@ -75,6 +78,11 @@ export interface QuireConfig {
   readonly seo?: {
     readonly sitemap?: boolean;
     readonly robots?: boolean;
+    readonly ogImage?: string;
+    readonly ogImageAlt?: LocalizedText;
+    readonly ogSiteName?: LocalizedText;
+    readonly twitterCard?: 'summary' | 'summary_large_image';
+    readonly jsonLd?: readonly Readonly<Record<string, unknown>>[];
   };
   readonly server?: {
     readonly apiDir?: string;
@@ -116,6 +124,7 @@ export interface ResolvedLocaleConfig {
   readonly dir?: string;
   readonly direction: 'ltr' | 'rtl';
   readonly description?: string;
+  readonly messages?: QuireUiMessages;
 }
 
 export interface ResolvedQuireConfig {
@@ -139,6 +148,7 @@ export interface ResolvedQuireConfig {
     readonly basePath: string;
     readonly sidebar: 'auto' | readonly SidebarGroup[];
     readonly frontmatterSchema?: z.ZodType;
+    readonly editLink?: EditLinkConfig;
   };
   readonly pages: {
     readonly dir: string;
@@ -153,6 +163,7 @@ export interface ResolvedQuireConfig {
   };
   readonly theme: {
     readonly css?: string;
+    readonly fonts: boolean;
     readonly nav: readonly NavItem[];
     readonly footer: FooterConfig;
     readonly slots?: string;
@@ -175,6 +186,11 @@ export interface ResolvedQuireConfig {
   readonly seo: {
     readonly sitemap: boolean;
     readonly robots: boolean;
+    readonly ogImage?: string;
+    readonly ogImageAlt?: LocalizedText;
+    readonly ogSiteName?: LocalizedText;
+    readonly twitterCard?: 'summary' | 'summary_large_image';
+    readonly jsonLd: readonly Readonly<Record<string, unknown>>[];
   };
   readonly server: {
     readonly apiDir: string;

@@ -5,7 +5,7 @@ order: 5
 sidebarLabel: Theming & Rubric
 ---
 
-`@judexlabs/quire-theme` is router-agnostic and built on `@base-ui/react`, `motion`, `lucide-react`, and neutral OKLCH CSS variables synchronized from Rubric. It avoids OS-native `<select>` controls, respects `prefers-reduced-motion`, and uses `overflow-x: clip` rather than `overflow-x: hidden`.
+`@judexlabs/quire/theme` is router-agnostic and built on `@base-ui/react`, `motion`, `lucide-react`, and neutral OKLCH CSS variables synchronized from Rubric. It avoids OS-native `<select>` controls, respects `prefers-reduced-motion`, and uses `overflow-x: clip` rather than `overflow-x: hidden`.
 
 ## Neutral OKLCH Tokens
 
@@ -24,6 +24,12 @@ Key semantic surface and foreground variables:
 - `--accent`, `--accent-foreground`, `--border`, `--input`, `--ring`
 - `--success`, `--warning`, `--destructive`, `--destructive-foreground`
 - `--rubric-code-bg` and `--rubric-code-*` syntax token colors for both light and `.dark` / `[data-theme="dark"]`
+
+## Self-Hosted Variable Fonts & UI Messages
+
+`@judexlabs/quire/theme` bundles self-hosted `Inter Variable` and `JetBrains Mono Variable` via `@fontsource-variable/*` (`SIL OFL-1.1`), imported automatically in `.quire/entry.css`. Set `theme.fonts: false` in `quire.config.ts` to opt out and supply your own fonts.
+
+Built-in English and Simplified Chinese UI dictionaries localize header controls, search dialog, breadcrumbs, sidebar, TOC, pagination, edit link, and `404` copy automatically. Read active messages inside custom components via `useQuireMessages()`, or override individual keys under `i18n.locales[code].messages`.
 
 ## Color Mode & Zero-Flash Hydration
 
@@ -45,7 +51,7 @@ Replace specific shell regions without ejecting the layout. Export named compone
 | `Footer`          | `QuireFooterSlotProps`   | Site-wide footer landmark                         |
 | `NotFound`        | `QuireNotFoundSlotProps` | Custom `404` view                                 |
 
-Pass arbitrary serializable configuration to slots via `theme.slotOptions` and read it with `useQuireSlotOptions()`.
+Pass arbitrary serializable configuration to slots via `theme.slotOptions` and read it with `useQuireSlotOptions()`. `DocHeaderBefore` and `DocFooterAfter` also receive `slug`, `filePath`, `markdownPath`, and `editUrl` in `QuireDocSlotProps`.
 
 <Aside type="note" title="Slot layering order">
   Plugin `themeSlots` modules load in registration order, followed by user `theme.slots` (or
@@ -54,12 +60,16 @@ Pass arbitrary serializable configuration to slots via `theme.slotOptions` and r
 
 ## Custom Pages
 
-Any React component under `src/pages/` becomes a route inside `SiteShell` (or standalone when `pageMeta.layout` is `'bare'`). Export a literal `pageMeta` object so Quire emits `<title>`, `<meta name="description">`, and `noindex` tags:
+Any React component under `src/pages/` becomes a route inside `SiteShell` (or standalone when `pageMeta.layout` is `'bare'`). Export a literal `pageMeta` object (supporting TS annotations, `as const` / `satisfies`, `LocalizedText` `title` and `description`, `head`, `jsonLd`, and `noindex`) so Quire emits complete per-page SEO metadata via `buildQuirePageHead()`:
 
 ```tsx
 export const pageMeta = {
-  title: 'Quire',
-  description: 'Minimal AI-native documentation engine.',
+  title: { en: 'Quire', 'zh-cn': 'Quire 中文' },
+  description: {
+    en: 'Minimal AI-native documentation engine.',
+    'zh-cn': '极简 AI 原生文档引擎。',
+  },
+  jsonLd: [{ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Quire' }],
 };
 ```
 

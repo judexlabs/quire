@@ -44,7 +44,7 @@ export function AdapterMatrix({ locale }: AdapterMatrixProps): ReactElement {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{isZh ? '适配器包' : 'Adapter Package'}</TableHead>
+            <TableHead>{isZh ? '适配器入口' : 'Adapter Entrypoint'}</TableHead>
             <TableHead>{isZh ? '版本' : 'Version'}</TableHead>
             <TableHead>{isZh ? '运行时 / 预设' : 'Runtime / Preset'}</TableHead>
             <TableHead>{isZh ? '静态产物目录' : 'Static Output Dir'}</TableHead>

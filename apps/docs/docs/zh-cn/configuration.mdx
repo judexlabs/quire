@@ -9,23 +9,23 @@ sidebarLabel: 配置参考
 
 ## 顶层配置结构
 
-| 配置段    | 关键字段                                                                               | 默认值                                                                                    |
-| --------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `site`    | `title`、`description`、`url`、`base`、`trailingSlash`、`head`                         | `title` 默认推断自 `package.json`；`base: '/'`；`trailingSlash: 'never'`                  |
-| `output`  | `'static' \| 'server'`                                                                 | `'static'`                                                                                |
-| `adapter` | `QuireAdapter`                                                                         | `output: 'server'` 时必填（否则触发 `QUIRE-CFG-002`）                                     |
-| `i18n`    | `defaultLocale`、`locales`（`label`、`lang`、`dir`、`direction`、`description`）       | 单语言模式                                                                                |
-| `docs`    | `dir`、`basePath`、`sidebar`、`frontmatterSchema`                                      | `dir: 'docs'`；存在自定义首页时 `basePath: '/docs'` 否则 `'/'`；`sidebar: 'auto'`         |
-| `pages`   | `dir`                                                                                  | `'src/pages'`                                                                             |
-| `mdx`     | `remarkPlugins`、`rehypePlugins`、`shikiLanguages`、`components`、`markdownRenderers`  | 内置 GFM、Rubric 代码高亮器与内置降级器                                                   |
-| `theme`   | `css`、`nav`、`footer`、`slots`、`slotOptions`、`components`、`defaultColorMode`       | `defaultColorMode: 'system'`                                                              |
-| `ai`      | `llmsTxt`、`llmsFullTxt`、`markdownMirrors`、`perLocaleLlms`、`summary`、`portalLinks` | `llmsTxt`、`llmsFullTxt`、`markdownMirrors` 默认 `true`；`perLocaleLlms: false`           |
-| `search`  | `provider: 'pagefind' \| 'none'`                                                       | `'pagefind'`                                                                              |
-| `seo`     | `sitemap`、`robots`                                                                    | 均默认 `true`                                                                             |
-| `server`  | `apiDir`、`markdownNegotiation`、`mcp`、`securityHeaders`、`redirects`                 | `apiDir: 'src/api'`；`securityHeaders: true`；`mcp` 与 `markdownNegotiation` 默认 `false` |
-| `data`    | 静态对象或返回 JSON 可序列化数据的异步函数                                             | `{}`                                                                                      |
-| `plugins` | `readonly QuirePlugin[]`                                                               | `[]`                                                                                      |
-| `vite`    | 合并进 `.quire/vite.config.mjs` 的额外 Vite 配置                                       | `{}`                                                                                      |
+| 配置段    | 关键字段                                                                                     | 默认值                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `site`    | `title`、`description`、`url`、`base`、`trailingSlash`、`head`                               | `title` 默认推断自 `package.json`；`base: '/'`；`trailingSlash: 'never'`                  |
+| `output`  | `'static' \| 'server'`                                                                       | `'static'`                                                                                |
+| `adapter` | `QuireAdapter`                                                                               | `output: 'server'` 时必填（否则触发 `QUIRE-CFG-002`）                                     |
+| `i18n`    | `defaultLocale`、`locales`（`label`、`lang`、`dir`、`direction`、`description`、`messages`） | 单语言模式                                                                                |
+| `docs`    | `dir`、`basePath`、`sidebar`、`frontmatterSchema`、`editLink`                                | `dir: 'docs'`；存在自定义首页时 `basePath: '/docs'` 否则 `'/'`；`sidebar: 'auto'`         |
+| `pages`   | `dir`                                                                                        | `'src/pages'`                                                                             |
+| `mdx`     | `remarkPlugins`、`rehypePlugins`、`shikiLanguages`、`components`、`markdownRenderers`        | 内置 GFM、Rubric 代码高亮器与内置降级器                                                   |
+| `theme`   | `css`、`fonts`、`nav`、`footer`、`slots`、`slotOptions`、`components`、`defaultColorMode`    | `fonts: true`；`defaultColorMode: 'system'`                                               |
+| `ai`      | `llmsTxt`、`llmsFullTxt`、`markdownMirrors`、`perLocaleLlms`、`summary`、`portalLinks`       | `llmsTxt`、`llmsFullTxt`、`markdownMirrors` 默认 `true`；`perLocaleLlms: false`           |
+| `search`  | `provider: 'pagefind' \| 'none'`                                                             | `'pagefind'`                                                                              |
+| `seo`     | `sitemap`、`robots`、`ogImage`、`ogImageAlt`、`ogSiteName`、`twitterCard`、`jsonLd`          | `sitemap` 与 `robots` 默认 `true`；`jsonLd: []`                                           |
+| `server`  | `apiDir`、`markdownNegotiation`、`mcp`、`securityHeaders`、`redirects`                       | `apiDir: 'src/api'`；`securityHeaders: true`；`mcp` 与 `markdownNegotiation` 默认 `false` |
+| `data`    | 静态对象或返回 JSON 可序列化数据的异步函数                                                   | `{}`                                                                                      |
+| `plugins` | `readonly QuirePlugin[]`                                                                     | `[]`                                                                                      |
+| `vite`    | 合并进 `.quire/vite.config.mjs` 的额外 Vite 配置                                             | `{}`                                                                                      |
 
 <Aside type="caution" title="静态与服务端边界">
   当 `output` 为 `'static'` 时，若开启 `server.mcp`、`server.markdownNegotiation`，或在 `src/api/`
@@ -59,7 +59,30 @@ sidebarLabel: 配置参考
 - 默认语言路由不带前缀（例如 `/`、`/docs`、`/docs/configuration`）。
 - 非默认语言自动添加语言前缀（例如 `/zh-cn`、`/zh-cn/docs`、`/zh-cn/docs/configuration`）。
 - 文档目录默认对应 `<docs.dir>/<locale>/`（可通过 `locales[code].dir` 覆盖）。
+- `i18n.locales[code].messages` 可覆盖任意内置 UI 文案（如 `search`、`tocTitle`、`previous`、`next`、`editOnGitHub` 等）。
+- `theme.nav`、`theme.footer`、显式 `docs.sidebar`、`pageMeta` 与 `seo.{ogImageAlt, ogSiteName}` 均支持 `LocalizedText`（`string | Record<string, string>`）。
 - `quire check` 强制检查所有语言的 slug 一一对应（`QUIRE-I18N-001`）。
+
+## 编辑链接与 SEO 元数据
+
+通过 `docs.editLink` 配置 `:path` 模板（以及可选的 `LocalizedText` `label`），即可在文档分页下方渲染编辑链接，并将 `editUrl` 透传至文档插槽：
+
+```ts
+docs: {
+  editLink: {
+    pattern: 'https://github.com/acme/docs/blob/main/:path',
+  },
+},
+seo: {
+  ogImage: '/og-image.png',
+  ogImageAlt: { en: 'Acme Docs', 'zh-cn': 'Acme 文档' },
+  ogSiteName: 'Acme Docs',
+  twitterCard: 'summary_large_image',
+  jsonLd: [{ '@context': 'https://schema.org', '@type': 'Organization', name: 'Acme' }],
+},
+```
+
+Quire 会为每篇文档与自定义页面自动输出 `rel="canonical"`、`hreflang` 备选链接（含 `x-default`）、OpenGraph、Twitter Card 标签及转义 `<` 的 `application/ld+json` 脚本（插件与用户配置的 `seo.jsonLd` 会按顺序累加合并）。
 
 ## 侧边栏解析
 

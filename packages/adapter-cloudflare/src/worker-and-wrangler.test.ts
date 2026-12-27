@@ -1,4 +1,4 @@
-import { resolveQuireConfig } from '@judexlabs/quire/core';
+import { resolveQuireConfig } from '@judexlabs/quire-core';
 import { describe, expect, it } from 'vite-plus/test';
 import { cloudflareAdapter } from './index.ts';
 import { createWorkerFallback } from './worker-entry.ts';

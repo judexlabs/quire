@@ -144,6 +144,7 @@ function serializeRuntimeConfig(config: ResolvedQuireConfig): Record<string, unk
       dir: config.docs.dir,
       basePath: config.docs.basePath,
       sidebar: config.docs.sidebar,
+      ...(config.docs.editLink !== undefined ? { editLink: config.docs.editLink } : {}),
     },
     pages: config.pages,
     mdx: {
@@ -156,6 +157,7 @@ function serializeRuntimeConfig(config: ResolvedQuireConfig): Record<string, unk
     },
     theme: {
       ...(config.theme.css !== undefined ? { css: config.theme.css } : {}),
+      fonts: config.theme.fonts,
       nav: config.theme.nav,
       footer: config.theme.footer,
       ...(config.theme.slots !== undefined ? { slots: config.theme.slots } : {}),
@@ -240,7 +242,7 @@ export async function generateQuireShell(
   await writeTextFile(
     path.join(routesDir, '404.tsx'),
     [
-      "import { NotFoundView } from '@judexlabs/quire-theme';",
+      "import { NotFoundView } from '@judexlabs/quire/theme';",
       "import { createFileRoute } from '@tanstack/react-router';",
       '',
       "export const Route = createFileRoute('/404')({",
@@ -291,20 +293,22 @@ export async function generateQuireShell(
   }
 
   const localizedPages = pages.flatMap((page) => {
-    const targetLocales = page.meta?.locales ?? locales;
-    return targetLocales
-      .filter((locale) => locales.includes(locale))
-      .map((locale) => ({
-        page,
-        localized: normalizeRoutePath(toLocalizedPath(page.routePath, locale, config)),
-      }));
+    const targetLocales = (page.meta?.locales ?? locales).filter((locale) =>
+      locales.includes(locale),
+    );
+    return targetLocales.map((locale) => ({
+      page,
+      locale,
+      availableLocales: targetLocales,
+      localized: normalizeRoutePath(toLocalizedPath(page.routePath, locale, config)),
+    }));
   });
   const allLocalizedPagePaths = localizedPages.map((entry) => entry.localized);
 
-  for (const { page, localized } of localizedPages) {
+  for (const { page, locale, availableLocales, localized } of localizedPages) {
     const isIndexDir =
       localized === '/' ||
-      (config.i18n !== undefined && locales.some((locale) => localized === `/${locale}`)) ||
+      (config.i18n !== undefined && locales.some((loc) => localized === `/${loc}`)) ||
       page.isIndex === true ||
       hasChildRoutes(localized, allLocalizedPagePaths);
     const routeFilePath = path.join(routesDir, toRouteFileRelativePath(localized, isIndexDir));
@@ -313,6 +317,9 @@ export async function generateQuireShell(
       renderCustomPageRouteFile({
         routeFilePath,
         fileRouteId: toFileRouteId(localized, isIndexDir),
+        routePath: localized,
+        locale,
+        availableLocales,
         page,
       }),
     );

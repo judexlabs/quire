@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import type { DocRecord } from './content.ts';
-import { resolveLocaleDir, toLocalizedPath } from './i18n.ts';
+import { resolveLocaleDir, resolveLocalizedText, toLocalizedPath } from './i18n.ts';
 import type { ResolvedQuireConfig, SidebarGroup, SidebarItem } from './types.ts';
 
 export interface ResolveSidebarOptions {
@@ -182,7 +182,7 @@ function resolveExplicitItems(
         : undefined;
 
     return {
-      title: item.title,
+      title: resolveLocalizedText(item.title, locale, config.i18n?.defaultLocale ?? 'en'),
       ...(item.slug !== undefined ? { slug: item.slug } : {}),
       ...(resolvedHref !== undefined ? { href: resolvedHref } : {}),
       ...(item.badge !== undefined ? { badge: item.badge } : {}),
@@ -288,8 +288,9 @@ export function resolveSidebar(
   const { selected, locale } = selectDocsForLocale(docs, config, options?.locale);
   if (config.docs.sidebar !== 'auto') {
     const docsBySlug = new Map(selected.map((doc) => [normalizeSlugKey(doc.slug), doc]));
+    const defaultLocale = config.i18n?.defaultLocale ?? 'en';
     return config.docs.sidebar.map((group) => ({
-      title: group.title,
+      title: resolveLocalizedText(group.title, locale, defaultLocale),
       ...(group.collapsed !== undefined ? { collapsed: group.collapsed } : {}),
       items: resolveExplicitItems(group.items, docsBySlug, locale, config),
     }));

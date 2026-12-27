@@ -16,18 +16,23 @@ The second pipeline powers every `.md` mirror, `llms-full.txt`, and `mcp-index.j
 
 Every built-in component in `@judexlabs/quire/theme` ships with a paired static Markdown lowerer:
 
-| Component               | Key Props                                                  | Markdown Output                           |
-| ----------------------- | ---------------------------------------------------------- | ----------------------------------------- |
-| `<Aside>` / `<Callout>` | `type` (`note` \| `tip` \| `caution` \| `danger`), `title` | Blockquote with bold heading              |
-| `<Badge>`               | Children text (or `label`)                                 | Inline code span (e.g., `` `Beta` ``)     |
-| `<Card>`                | `title`, `href`                                            | `###` heading (linked when `href` is set) |
-| `<CardGrid>`            | Children                                                   | Flattened child cards                     |
-| `<Steps>`               | Ordered list inside                                        | Numbered Markdown steps                   |
-| `<Tabs>` / `<TabItem>`  | `label` on each `TabItem`                                  | `#### <label>` sections                   |
+| Component               | Key Props                                                  | Markdown Output                                            |
+| ----------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
+| `<Aside>` / `<Callout>` | `type` (`note` \| `tip` \| `caution` \| `danger`), `title` | Blockquote with bold heading                               |
+| `<Badge>`               | Children text, `text`, or `label`                          | Inline code span (e.g., `` `Beta` ``)                      |
+| `<Card>`                | `title`, `description`, `href`, `icon` (string or node)    | `###` heading (linked when `href` is set) plus description |
+| `<CardGrid>`            | Children                                                   | Flattened child cards                                      |
+| `<Steps>`               | Ordered list inside                                        | Numbered Markdown steps                                    |
+| `<Tabs>` / `<TabItem>`  | `label` on each `TabItem` (tabs wrap on narrow viewports)  | `#### <label>` sections                                    |
 
-<Aside type="tip" title="Pass Badge text as children">
-  Write `<Badge>Stable</Badge>` in MDX so both the React renderer and the built-in Markdown lowerer
-  emit identical text.
+<Aside type="tip" title="Badge props parity">
+
+All three forms render identically in React HTML and static Markdown mirrors:
+
+- `<Badge>Stable</Badge>`
+- `<Badge text="Stable" />`
+- `<Badge label="Stable" />`
+
 </Aside>
 
 ## Custom Components with Paired Lowerers
@@ -80,6 +85,6 @@ Wire `markdownRenderers` into `quire.config.ts` under `mdx.markdownRenderers`. A
 
 ## Supported Code Fence Languages
 
-The built-in Rubric highlighter ships zero-flash dual-theme token styles for: `bash` (`sh`, `shell`, `zsh`), `css`, `diff`, `go`, `html`, `javascript` (`js`), `json`, `jsonc`, `jsx`, `markdown` (`md`), `mdx`, `python` (`py`), `rust` (`rs`), `sql`, `text` (`txt`, `plaintext`), `toml`, `tsx`, `typescript` (`ts`), and `yaml` (`yml`).
+The built-in Rubric highlighter ships zero-flash dual-theme token styles for: `bash` (`sh`, `shell`, `zsh`), `css`, `diff`, `go`, `html`, `javascript` (`js`), `json`, `jsonc`, `jsx`, `markdown` (`md`), `mdx`, `python` (`py`), `rust` (`rs`), `sql`, `text` (`txt`, `plaintext`), `toml`, `tsx`, `typescript` (`ts`), `xml` (`svg`), and `yaml` (`yml`).
 
 Continue to [Theming & Rubric](/docs/theming-and-rubric) to customize styles and slots.

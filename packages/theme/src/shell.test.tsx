@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import {
+  NotFoundView,
   QUIRE_THEME_STORAGE_KEY,
   QuireContextProvider,
   QuireLink,
@@ -9,6 +10,7 @@ import {
   SearchDialog,
   SiteShell,
   THEME_INIT_SCRIPT,
+  buildQuirePageHead,
   createThemeInitScript,
   resolvePagefindScriptUrl,
   type PagefindModule,
@@ -281,7 +283,7 @@ describe('SearchDialog', () => {
       </QuireNavigationProvider>,
     );
 
-    const input = screen.getByRole('combobox', { name: /search/i });
+    const input = screen.getByRole('combobox', { name: /搜索文档/i });
     fireEvent.change(input, { target: { value: 'Quire' } });
 
     await waitFor(() => {
@@ -391,5 +393,136 @@ describe('SearchDialog', () => {
     const explicitRel = screen.getByRole('link', { name: 'Explicit Rel' });
     expect(explicitRel.getAttribute('href')).toBe('/sub/guide');
     expect(explicitRel.getAttribute('rel')).toBe('nofollow');
+  });
+
+  it('localizes SiteHeader nav, brand link, theme switcher, and NotFoundView in zh-cn with exact home match', async () => {
+    const config = makeConfig({
+      site: { title: 'Acme Docs', base: '/docs-site/', trailingSlash: 'never' },
+      i18n: {
+        defaultLocale: 'en',
+        locales: {
+          en: { code: 'en', label: 'English', lang: 'en', direction: 'ltr' },
+          'zh-cn': { code: 'zh-cn', label: '简体中文', lang: 'zh-CN', direction: 'ltr' },
+        },
+      },
+      theme: {
+        nav: [
+          { label: { en: 'Home', 'zh-cn': '首页' }, href: '/' },
+          { label: { en: 'Docs', 'zh-cn': '文档' }, href: '/docs' },
+        ],
+        footer: {
+          copyright: { en: '© Acme', 'zh-cn': '© Acme 中文' },
+          links: [{ label: { en: 'Privacy', 'zh-cn': '隐私' }, href: '/privacy' }],
+        },
+      },
+    });
+
+    render(
+      <QuireNavigationProvider pathname="/docs-site/zh-cn/docs/intro" base="/docs-site/">
+        <QuireContextProvider config={config} locale="zh-cn">
+          <QuireThemeProvider storage={createMemoryStorage()}>
+            <SiteShell>
+              <NotFoundView />
+            </SiteShell>
+          </QuireThemeProvider>
+        </QuireContextProvider>
+      </QuireNavigationProvider>,
+    );
+
+    const homeNav = screen.getByRole('link', { name: '首页' });
+    expect(homeNav.getAttribute('href')).toBe('/docs-site/zh-cn');
+    expect(homeNav.getAttribute('aria-current')).toBeNull();
+
+    const docsNav = screen.getByRole('link', { name: '文档' });
+    expect(docsNav.getAttribute('href')).toBe('/docs-site/zh-cn/docs');
+    expect(docsNav.getAttribute('aria-current')).toBe('page');
+
+    expect(screen.getByRole('link', { name: 'Acme Docs' }).getAttribute('href')).toBe(
+      '/docs-site/zh-cn',
+    );
+    expect(screen.getByRole('button', { name: '搜索文档' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '切换主题' })).toBeTruthy();
+    expect(screen.getByText('© Acme 中文')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '隐私' }).getAttribute('href')).toBe(
+      '/docs-site/zh-cn/privacy',
+    );
+    expect(screen.getByRole('heading', { level: 1, name: '页面未找到' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '返回首页' }).getAttribute('href')).toBe(
+      '/docs-site/zh-cn',
+    );
+  });
+});
+
+describe('buildQuirePageHead', () => {
+  it('emits canonical, hreflang alternates, OpenGraph, Twitter, and escaped JSON-LD tags', () => {
+    const config = makeConfig({
+      site: {
+        title: 'Acme Docs',
+        description: 'Docs site',
+        url: 'https://docs.example.com',
+        base: '/',
+        trailingSlash: 'never',
+      },
+      i18n: {
+        defaultLocale: 'en',
+        locales: {
+          en: { code: 'en', label: 'English', lang: 'en', direction: 'ltr' },
+          'zh-cn': { code: 'zh-cn', label: '简体中文', lang: 'zh-CN', direction: 'ltr' },
+        },
+      },
+      seo: {
+        ogImage: '/og-image.png',
+        ogImageAlt: { en: 'Acme Cover', 'zh-cn': 'Acme 封面' },
+        ogSiteName: { en: 'Acme Docs', 'zh-cn': 'Acme 文档' },
+        twitterCard: 'summary_large_image',
+        jsonLd: [
+          { '@context': 'https://schema.org', '@type': 'Organization', name: 'Acme <Labs>' },
+        ],
+      },
+    });
+
+    const head = buildQuirePageHead({
+      config,
+      title: 'Guide | Acme Docs',
+      description: 'Guide description',
+      routePath: '/zh-cn/docs/guide',
+      locale: 'zh-cn',
+      isDoc: true,
+      jsonLd: [{ '@context': 'https://schema.org', '@type': 'TechArticle', headline: 'Guide' }],
+    });
+
+    expect(head.links).toEqual([
+      { rel: 'canonical', href: 'https://docs.example.com/zh-cn/docs/guide' },
+      { rel: 'alternate', hrefLang: 'en', href: 'https://docs.example.com/docs/guide' },
+      { rel: 'alternate', hrefLang: 'zh-CN', href: 'https://docs.example.com/zh-cn/docs/guide' },
+      { rel: 'alternate', hrefLang: 'x-default', href: 'https://docs.example.com/docs/guide' },
+    ]);
+    expect(head.meta).toEqual(
+      expect.arrayContaining([
+        { title: 'Guide | Acme Docs' },
+        { property: 'og:type', content: 'article' },
+        { property: 'og:site_name', content: 'Acme 文档' },
+        { property: 'og:locale', content: 'zh_CN' },
+        { property: 'og:url', content: 'https://docs.example.com/zh-cn/docs/guide' },
+        { property: 'og:image', content: 'https://docs.example.com/og-image.png' },
+        { property: 'og:image:alt', content: 'Acme 封面' },
+        { name: 'twitter:card', content: 'summary_large_image' },
+      ]),
+    );
+    expect(head.scripts).toHaveLength(2);
+    expect(String(head.scripts[0]?.['children'])).toContain('\\u003cLabs>');
+    expect(String(head.scripts[0]?.['children'])).not.toContain('<Labs>');
+
+    const noindexHead = buildQuirePageHead({
+      config,
+      title: 'Hidden',
+      routePath: '/hidden',
+      locale: 'en',
+      noindex: true,
+    });
+    expect(noindexHead.links).toEqual([]);
+    expect(noindexHead.meta).toEqual(
+      expect.arrayContaining([{ name: 'robots', content: 'noindex, nofollow' }]),
+    );
   });
 });

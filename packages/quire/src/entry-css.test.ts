@@ -54,7 +54,7 @@ describe('generateEntryCss', () => {
     const themeImportIndex = themeImportMatch?.index ?? -1;
     expect(themeImportIndex).toBeGreaterThan(tailwindImportIndex);
 
-    expect(css).toMatch(/@source "[^"]*packages\/theme\/src";|@source "[^"]*quire-theme\/src";/);
+    expect(css).toMatch(/@source "[^"]*(?:packages\/theme\/src|dist\/theme-src)";/);
     expect(css).toContain('@source "../plugin-ui";');
     expect(css).toContain('@source "../src";');
     expect(css).toContain('@source "../docs";');
@@ -86,5 +86,44 @@ describe('generateEntryCss', () => {
     expect(css).not.toContain('@source "../src";');
     expect(css).toContain('@source "../guide";');
     expect(css).not.toContain('theme.css";\n@import "../');
+  });
+
+  it('emits self-hosted font CSS imports by default and omits them when theme.fonts is false', async () => {
+    const rootDir = await makeTempProject();
+    const quireDir = path.join(rootDir, '.quire');
+    await mkdir(path.join(rootDir, 'docs'), { recursive: true });
+
+    const withFonts = await resolveQuireConfig({ site: { title: 'Fonts On' } }, rootDir);
+    const cssWithFonts = generateEntryCss(withFonts, {
+      quireDir,
+      themePaths: {
+        stylesCssPath: path.join(rootDir, 'fake-theme.css'),
+        srcDir: path.join(rootDir, 'fake-theme-src'),
+        fontCssPaths: [
+          path.join(rootDir, 'fonts', 'inter.css'),
+          path.join(rootDir, 'fonts', 'jetbrains-mono.css'),
+        ],
+      },
+    });
+    expect(cssWithFonts).toContain('@import "../fonts/inter.css";');
+    expect(cssWithFonts).toContain('@import "../fonts/jetbrains-mono.css";');
+
+    const withoutFonts = await resolveQuireConfig(
+      { site: { title: 'Fonts Off' }, theme: { fonts: false } },
+      rootDir,
+    );
+    const cssWithoutFonts = generateEntryCss(withoutFonts, {
+      quireDir,
+      themePaths: {
+        stylesCssPath: path.join(rootDir, 'fake-theme.css'),
+        srcDir: path.join(rootDir, 'fake-theme-src'),
+        fontCssPaths: [
+          path.join(rootDir, 'fonts', 'inter.css'),
+          path.join(rootDir, 'fonts', 'jetbrains-mono.css'),
+        ],
+      },
+    });
+    expect(cssWithoutFonts).not.toContain('inter.css');
+    expect(cssWithoutFonts).not.toContain('jetbrains-mono.css');
   });
 });

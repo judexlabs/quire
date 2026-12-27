@@ -1,6 +1,7 @@
 {
   "name": "@judexlabs/quire-theme",
   "version": "0.1.0",
+  "private": true,
   "description": "Router-agnostic default documentation theme, Rubric UI primitives, and slot architecture for Quire.",
   "license": "MIT",
   "repository": {
@@ -17,6 +18,7 @@
   ],
   "type": "module",
   "sideEffects": [
+    "./src/styles/fonts.css",
     "./src/styles/theme.css"
   ],
   "main": "./dist/index.js",
@@ -26,11 +28,9 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./fonts.css": "./src/styles/fonts.css",
     "./styles.css": "./src/styles/theme.css",
     "./package.json": "./package.json"
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "scripts": {
     "build": "vp pack",
@@ -38,6 +38,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@judexlabs/quire-core": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

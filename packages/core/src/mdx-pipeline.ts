@@ -58,10 +58,15 @@ export function createMdxOptions(config: ResolvedQuireConfig): MdxRollupOptions 
       rehypeAutolinkHeadings,
       {
         behavior: 'append',
+        test: ['h2', 'h3', 'h4'],
         properties: {
-          className: ['quire-heading-anchor'],
+          className: ['rubric-heading-anchor'],
           ariaHidden: true,
           tabIndex: -1,
+        },
+        content: {
+          type: 'text',
+          value: '#',
         },
       },
     ],

@@ -105,11 +105,15 @@ export default defineConfig({
 
 ## 升级至 L2（服务端与边缘）
 
-若需要实时 `Accept: text/markdown` 协商、只读 `POST /mcp` 或 `src/api/*` Web Fetch 路由，请安装适配器（例如 `@judexlabs/quire-adapter-cloudflare`）并将 `output` 设为 `'server'`：
+若需要实时 `Accept: text/markdown` 协商、只读 `POST /mcp` 或 `src/api/*` Web Fetch 路由，请安装对应平台的可选对等依赖（例如 Cloudflare Workers 所需的 `@cloudflare/vite-plugin` 与 `wrangler`），从 `@judexlabs/quire/adapters/*` 导入适配器并将 `output` 设为 `'server'`：
+
+```bash
+pnpm add -D @cloudflare/vite-plugin wrangler
+```
 
 ```ts
 import { defineConfig } from '@judexlabs/quire';
-import { cloudflareAdapter } from '@judexlabs/quire-adapter-cloudflare';
+import { cloudflareAdapter } from '@judexlabs/quire/adapters/cloudflare';
 
 export default defineConfig({
   site: {

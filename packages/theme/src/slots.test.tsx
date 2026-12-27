@@ -97,7 +97,8 @@ describe('QuireThemeProvider slots & contexts', () => {
     function CustomFooter({ footer, slotOptions }: QuireFooterSlotProps) {
       return (
         <footer data-testid="custom-footer">
-          {footer.copyright} — {String(slotOptions['brandLabel'])}
+          {typeof footer.copyright === 'string' ? footer.copyright : ''} —{' '}
+          {String(slotOptions['brandLabel'])}
         </footer>
       );
     }

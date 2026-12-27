@@ -1,12 +1,4 @@
-export type QuirePackageKey =
-  | 'quire'
-  | 'core'
-  | 'theme'
-  | 'preset-judex'
-  | 'adapter-cloudflare'
-  | 'adapter-node'
-  | 'adapter-vercel'
-  | 'adapter-netlify';
+export type QuirePackageKey = 'quire' | 'preset-judex';
 
 export type QuirePackageVersions = Readonly<Record<QuirePackageKey, string>>;
 

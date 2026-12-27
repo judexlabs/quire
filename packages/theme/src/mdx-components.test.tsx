@@ -179,4 +179,97 @@ describe('DocsArticlePage & DEFAULT_MDX_COMPONENTS', () => {
     expect(setupLink.getAttribute('href')).toBe('/override/docs/setup');
     expect(setupLink.getAttribute('aria-current')).toBe('page');
   });
+
+  it('supports Badge text/label props, Card string icon names, zh-cn UI labels, editUrl, and DocFooterAfter context', () => {
+    const { Badge, Card } = DEFAULT_MDX_COMPONENTS;
+    const seenSlotProps: Array<Record<string, unknown>> = [];
+
+    const zhConfig: QuireSiteConfig = {
+      site: { title: '中文站点', base: '/', trailingSlash: 'never' },
+      i18n: {
+        defaultLocale: 'en',
+        locales: {
+          en: { code: 'en', label: 'English', lang: 'en', direction: 'ltr' },
+          'zh-cn': { code: 'zh-cn', label: '简体中文', lang: 'zh-CN', direction: 'ltr' },
+        },
+      },
+      docs: {
+        basePath: '/docs',
+        editLink: {
+          pattern: 'https://github.com/acme/docs/blob/main/:path',
+        },
+      },
+      theme: { nav: [], footer: {}, slotOptions: {}, defaultColorMode: 'light' },
+      search: { provider: 'pagefind' },
+    };
+
+    render(
+      <QuireNavigationProvider pathname="/zh-cn/docs/setup" base="/">
+        <QuireContextProvider config={zhConfig} locale="zh-cn">
+          <QuireThemeProvider
+            storage={createMemoryStorage()}
+            slots={{
+              DocFooterAfter(props) {
+                seenSlotProps.push({
+                  slug: props.slug,
+                  filePath: props.filePath,
+                  markdownPath: props.markdownPath,
+                  editUrl: props.editUrl,
+                });
+                return <div data-testid="doc-footer-slot">Footer hook</div>;
+              },
+            }}
+          >
+            <DocsArticlePage
+              title="安装指南"
+              slug="setup"
+              filePath="docs/zh-cn/setup.mdx"
+              markdownPath="/zh-cn/docs/setup.md"
+              sidebar={[
+                {
+                  title: '开始',
+                  items: [{ title: '安装指南', slug: 'setup' }],
+                },
+              ]}
+              toc={[{ id: 'step-1', text: '第一步', depth: 2 }]}
+              breadcrumbs={[
+                { label: '文档', href: '/zh-cn/docs' },
+                { label: '安装指南', href: null },
+              ]}
+              prev={{ label: '概览', href: '/zh-cn/docs' }}
+              next={{ label: '配置', href: '/zh-cn/docs/config' }}
+            >
+              <Badge text="MIT" variant="note" />
+              <Badge label="v2" variant="tip" />
+              <Card title="安全警告" icon="warning" description="请注意" href="/zh-cn/docs/sec" />
+            </DocsArticlePage>
+          </QuireThemeProvider>
+        </QuireContextProvider>
+      </QuireNavigationProvider>,
+    );
+
+    expect(screen.getByText('MIT')).toBeTruthy();
+    expect(screen.getByText('v2')).toBeTruthy();
+    expect(document.querySelector('[data-card-icon="warning"] svg')).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: '面包屑导航' })).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: '文档导航' })).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: '本页目录' })).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: '文档分页' })).toBeTruthy();
+    expect(screen.getByText('上一页')).toBeTruthy();
+    expect(screen.getByText('下一页')).toBeTruthy();
+
+    const editLink = screen.getByRole('link', { name: '在 GitHub 上编辑此页' });
+    expect(editLink.getAttribute('href')).toBe(
+      'https://github.com/acme/docs/blob/main/docs/zh-cn/setup.mdx',
+    );
+    expect(screen.getByTestId('doc-footer-slot')).toBeTruthy();
+    expect(seenSlotProps).toEqual([
+      {
+        slug: 'setup',
+        filePath: 'docs/zh-cn/setup.mdx',
+        markdownPath: '/zh-cn/docs/setup.md',
+        editUrl: 'https://github.com/acme/docs/blob/main/docs/zh-cn/setup.mdx',
+      },
+    ]);
+  });
 });

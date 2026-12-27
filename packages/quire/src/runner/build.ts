@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   QuireConfigError,
@@ -20,6 +20,7 @@ import { createBuilder } from 'vite';
 import { discoverCustomPages, type ShellPageSpec } from '../shell-discovery.ts';
 import { generateQuireShell } from '../shell-gen.ts';
 import { assertStaticServerBoundary, formatDiagnostic, loadQuireProject } from './context.ts';
+import { buildStaticHeadersFile, mergeHeadersContent } from './headers.ts';
 
 export interface QuireBuildOptions {
   readonly rootDir?: string;
@@ -82,20 +83,6 @@ function buildCanonicalRoutes(
     }
   }
   return routes;
-}
-
-function buildStaticHeadersFile(config: ResolvedQuireConfig): string {
-  const assetsPattern = config.site.base === '/' ? '/assets/*' : `${config.site.base}assets/*`;
-  return [
-    '/*',
-    '  X-Content-Type-Options: nosniff',
-    '  X-Frame-Options: DENY',
-    '  Referrer-Policy: strict-origin-when-cross-origin',
-    '',
-    assetsPattern,
-    '  Cache-Control: public, max-age=31536000, immutable',
-    '',
-  ].join('\n');
 }
 
 async function writeStaticFile(
@@ -200,7 +187,15 @@ export async function runQuireBuild(options?: QuireBuildOptions): Promise<void> 
     await writeStaticFile(staticOutDir, 'robots.txt', buildRobotsTxt(config));
   }
   if (config.server.securityHeaders) {
-    await writeStaticFile(staticOutDir, '_headers', buildStaticHeadersFile(config));
+    const headersPath = path.join(staticOutDir, '_headers');
+    let existingHeaders: string | undefined;
+    try {
+      existingHeaders = await readFile(headersPath, 'utf8');
+    } catch {
+      existingHeaders = undefined;
+    }
+    const mergedHeaders = mergeHeadersContent(existingHeaders, buildStaticHeadersFile(config));
+    await writeStaticFile(staticOutDir, '_headers', mergedHeaders);
   }
 
   if (config.search.provider === 'pagefind') {

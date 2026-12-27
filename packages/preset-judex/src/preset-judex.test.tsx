@@ -312,6 +312,9 @@ describe('HeaderBrand and Footer slots', () => {
     );
 
     expect(document.querySelector('svg[viewBox="0 0 100 100"]')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Judex Labs' }).getAttribute('href')).toBe(
+      '/docs-site/zh-cn',
+    );
     expect(screen.getByRole('button', { name: /Quire — 产品/i })).toBeTruthy();
     expect(screen.getByRole('link', { name: /组织章程/i }).getAttribute('href')).toBe(
       'https://github.com/judexlabs/.github/blob/release/CHARTER.md',
@@ -448,16 +451,18 @@ describe('judexPreset and hygiene checks', () => {
     expect(await readFile(headersPath, 'utf8')).toBe('/*\n  X-Custom: keep\n');
   });
 
-  it('flags private repos, internal domains, pairing tokens, env files, and machine paths', async () => {
+  it('flags private repos, internal domains, pairing files/tokens, env files, and machine paths while allowing filename mentions in docs', async () => {
     const dir = await makeTempDir();
     await mkdir(path.join(dir, '.superpowers', 'nested'), { recursive: true });
     await writeFile(path.join(dir, '.superpowers', 'nested', 'notes.md'), 'internal\n', 'utf8');
     await writeFile(path.join(dir, '.env'), 'SECRET=1\n', 'utf8');
+    const pairingFileName = ['mcp-bridge', 'json'].join('.');
+    await writeFile(path.join(dir, pairingFileName), '{}\n', 'utf8');
     const leakedLines = [
       `const repo = "https://github.com/judexlabs/${['inquest', 'private'].join('-')}";`,
       `const admin = "https://${['curia', 'judexlabs', 'com'].join('.')}";`,
       `const dep = "${['file:', '../', 'sibling'].join('')}";`,
-      `const cfg = "${['mcp-bridge', 'json'].join('.')}";`,
+      `const ${['pairing', 'token'].join('_')} = "${['abcd1234', 'efgh5678'].join('')}";`,
       `const abs = "${['/', 'Users', '/', 'developer', '/work'].join('')}";`,
     ];
     await writeFile(path.join(dir, 'leak.txt'), leakedLines.join('\n'), 'utf8');
@@ -473,16 +478,21 @@ describe('judexPreset and hygiene checks', () => {
     const diagnostics = await runJudexHygieneChecks(ctx);
     const codes = new Set(diagnostics.map((item) => item.message));
     expect(diagnostics.filter((item) => item.file?.startsWith('.superpowers'))).toHaveLength(1);
-    expect(diagnostics.length).toBeGreaterThanOrEqual(6);
+    expect(diagnostics.length).toBeGreaterThanOrEqual(7);
     expect([...codes].some((m) => m.includes('.env'))).toBe(true);
     expect([...codes].some((m) => m.toLowerCase().includes('private'))).toBe(true);
     expect([...codes].some((m) => m.toLowerCase().includes('internal'))).toBe(true);
-    expect([...codes].some((m) => m.toLowerCase().includes('pairing'))).toBe(true);
+    expect([...codes].some((m) => m.toLowerCase().includes('pairing credential file'))).toBe(true);
+    expect([...codes].some((m) => m.toLowerCase().includes('pairing token literal'))).toBe(true);
     expect([...codes].some((m) => m.toLowerCase().includes('home path'))).toBe(true);
     expect([...codes].some((m) => m.toLowerCase().includes('file:../'))).toBe(true);
 
     const cleanDir = await makeTempDir();
-    await writeFile(path.join(cleanDir, 'index.md'), '# Hello\nPublic docs.\n', 'utf8');
+    await writeFile(
+      path.join(cleanDir, 'index.md'),
+      `# Hello\nPublic docs explaining \`~/.inquest/${pairingFileName}\`.\n`,
+      'utf8',
+    );
     await writeFile(path.join(cleanDir, '.env.example'), 'EXAMPLE=1\n', 'utf8');
     const cleanResolved = await resolveQuireConfig({ site: { title: 'Clean' } }, cleanDir);
     const cleanDiagnostics = await runJudexHygieneChecks({

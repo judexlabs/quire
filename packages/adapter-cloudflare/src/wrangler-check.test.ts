@@ -1,4 +1,4 @@
-import { resolveQuireConfig } from '@judexlabs/quire/core';
+import { resolveQuireConfig } from '@judexlabs/quire-core';
 import { describe, expect, it } from 'vite-plus/test';
 import { cloudflareAdapter } from './index.ts';
 import { validateWranglerConfig } from './wrangler-check.ts';
@@ -116,5 +116,46 @@ describe('validateWranglerConfig lexer, negative exclusions, and calendar dates'
         diags.some((d) => d.code === 'QUIRE-CF-001' && d.message.includes('compatibility_date')),
       ).toBe(true);
     }
+  });
+
+  it('requires assets.run_worker_first to cover configured server.redirects routes (with base prefix)', async () => {
+    const config = await resolveQuireConfig(
+      {
+        site: { title: 'CF Redirects', base: '/portal/' },
+        output: 'server',
+        adapter: cloudflareAdapter(),
+        server: {
+          redirects: [{ from: '/old-guide', to: '/docs/new-guide', status: 301 }],
+        },
+      },
+      '/virtual/cf-redirects',
+    );
+
+    const uncovered = JSON.stringify({
+      name: 'test-worker',
+      compatibility_date: '2026-12-27',
+      compatibility_flags: ['nodejs_compat'],
+      assets: {
+        not_found_handling: '404-page',
+        html_handling: 'drop-trailing-slash',
+        run_worker_first: ['/portal/api/*'],
+      },
+    });
+    const diags = validateWranglerConfig(uncovered, config, 'wrangler.jsonc');
+    expect(
+      diags.some((d) => d.code === 'QUIRE-CF-001' && d.message.includes('/portal/old-guide')),
+    ).toBe(true);
+
+    const covered = JSON.stringify({
+      name: 'test-worker',
+      compatibility_date: '2026-12-27',
+      compatibility_flags: ['nodejs_compat'],
+      assets: {
+        not_found_handling: '404-page',
+        html_handling: 'drop-trailing-slash',
+        run_worker_first: ['/portal/api/*', '/portal/old-guide'],
+      },
+    });
+    expect(validateWranglerConfig(covered, config, 'wrangler.jsonc')).toEqual([]);
   });
 });

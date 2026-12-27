@@ -16,17 +16,23 @@ Quire 通过两条确定性管线处理每篇 `.md` 与 `.mdx` 文档：
 
 `@judexlabs/quire/theme` 中的每个内置组件均配有对应的静态 Markdown 降级器：
 
-| 组件                    | 主要属性                                                    | Markdown 降级输出                  |
-| ----------------------- | ----------------------------------------------------------- | ---------------------------------- |
-| `<Aside>` / `<Callout>` | `type`（`note` \| `tip` \| `caution` \| `danger`）、`title` | 带加粗标题的引用块                 |
-| `<Badge>`               | 子文本（或 `label`）                                        | 行内代码标记（如 `` `Beta` ``）    |
-| `<Card>`                | `title`、`href`                                             | `###` 标题（有 `href` 时转为链接） |
-| `<CardGrid>`            | 子元素                                                      | 展平后的子卡片内容                 |
-| `<Steps>`               | 内部有序列表                                                | 编号 Markdown 步骤                 |
-| `<Tabs>` / `<TabItem>`  | 每个 `TabItem` 的 `label`                                   | `#### <label>` 分节                |
+| 组件                    | 主要属性                                                    | Markdown 降级输出                        |
+| ----------------------- | ----------------------------------------------------------- | ---------------------------------------- |
+| `<Aside>` / `<Callout>` | `type`（`note` \| `tip` \| `caution` \| `danger`）、`title` | 带加粗标题的引用块                       |
+| `<Badge>`               | 子文本、`text` 或 `label`                                   | 行内代码标记（如 `` `Beta` ``）          |
+| `<Card>`                | `title`、`description`、`href`、`icon`（字符串或节点）      | `###` 标题（有 `href` 时转为链接）与描述 |
+| `<CardGrid>`            | 子元素                                                      | 展平后的子卡片内容                       |
+| `<Steps>`               | 内部有序列表                                                | 编号 Markdown 步骤                       |
+| `<Tabs>` / `<TabItem>`  | 每个 `TabItem` 的 `label`（窄屏自动换行）                   | `#### <label>` 分节                      |
 
-<Aside type="tip" title="将 Badge 文本作为子节点传入">
-  在 MDX 中写作 `<Badge>Stable</Badge>`，可保证 React 渲染与内置 Markdown 降级输出完全一致。
+<Aside type="tip" title="Badge 属性完全对等">
+
+以下三种写法在 React HTML 与静态 Markdown 镜像中的输出完全一致：
+
+- `<Badge>Stable</Badge>`
+- `<Badge text="Stable" />`
+- `<Badge label="Stable" />`
+
 </Aside>
 
 ## 自定义组件与配套降级器
@@ -79,6 +85,6 @@ export const markdownRenderers: Readonly<Record<string, MarkdownComponentRendere
 
 ## 支持的代码块语言
 
-内置 Rubric 高亮器自带零闪烁双主题令牌样式，支持：`bash`（`sh`、`shell`、`zsh`）、`css`、`diff`、`go`、`html`、`javascript`（`js`）、`json`、`jsonc`、`jsx`、`markdown`（`md`）、`mdx`、`python`（`py`）、`rust`（`rs`）、`sql`、`text`（`txt`、`plaintext`）、`toml`、`tsx`、`typescript`（`ts`）与 `yaml`（`yml`）。
+内置 Rubric 高亮器自带零闪烁双主题令牌样式，支持：`bash`（`sh`、`shell`、`zsh`）、`css`、`diff`、`go`、`html`、`javascript`（`js`）、`json`、`jsonc`、`jsx`、`markdown`（`md`）、`mdx`、`python`（`py`）、`rust`（`rs`）、`sql`、`text`（`txt`、`plaintext`）、`toml`、`tsx`、`typescript`（`ts`）、`xml`（`svg`）与 `yaml`（`yml`）。
 
 继续阅读 [主题与 Rubric](/zh-cn/docs/theming-and-rubric) 了解样式令牌与插槽定制。

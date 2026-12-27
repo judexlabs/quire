@@ -25,7 +25,7 @@ function toRouterBasepath(siteBase: string): string {
 export function renderRouterFile(config: ResolvedQuireConfig): string {
   const routerBasepath = toRouterBasepath(config.site.base);
   return [
-    "import { NotFoundView } from '@judexlabs/quire-theme';",
+    "import { NotFoundView } from '@judexlabs/quire/theme';",
     "import { createRouter } from '@tanstack/react-router';",
     "import { routeTree } from './routeTree.gen';",
     '',
@@ -47,7 +47,7 @@ export function renderRootRouteFile(config: ResolvedQuireConfig): string {
   const customHead = JSON.stringify(config.site.head);
 
   return [
-    "import { createThemeInitScript, QuireContextProvider, QuireNavigationProvider, QuireThemeProvider, SiteShell, stripBasePrefix, type QuireLinkProps } from '@judexlabs/quire-theme';",
+    "import { createThemeInitScript, QuireContextProvider, QuireNavigationProvider, QuireThemeProvider, SiteShell, stripBasePrefix, type QuireLinkProps } from '@judexlabs/quire/theme';",
     "import { createRootRoute, HeadContent, Link, Outlet, Scripts, useMatches, useRouter, useRouterState } from '@tanstack/react-router';",
     "import { config } from 'virtual:quire/config';",
     "import { data } from 'virtual:quire/data';",
@@ -186,7 +186,7 @@ export function renderDocRouteFile(options: {
     : JSON.stringify(options.fixedRoutePath ?? '/');
 
   return [
-    "import { DocsArticlePage, NotFoundView } from '@judexlabs/quire-theme';",
+    "import { buildQuirePageHead, DocsArticlePage, NotFoundView } from '@judexlabs/quire/theme';",
     "import { createFileRoute } from '@tanstack/react-router';",
     "import { use } from 'react';",
     "import { config } from 'virtual:quire/config';",
@@ -214,6 +214,10 @@ export function renderDocRouteFile(options: {
     '    <DocsArticlePage',
     '      title={entry.title}',
     '      description={entry.description}',
+    '      slug={entry.slug}',
+    '      filePath={entry.filePath}',
+    '      markdownPath={entry.markdownPath}',
+    '      editUrl={entry.editUrl}',
     '      sidebar={getSidebar(entry.locale)}',
     '      toc={toc}',
     '      breadcrumbs={entry.breadcrumbs}',
@@ -239,14 +243,22 @@ export function renderDocRouteFile(options: {
     '  head: ({ loaderData }) => {',
     '    const entry = loaderData?.entry;',
     '    if (!entry) {',
-    '      return { meta: [{ title: `Not Found | ${config.site.title}` }] };',
+    '      return buildQuirePageHead({',
+    '        config,',
+    '        title: `Not Found | ${config.site.title}`,',
+    "        routePath: '/404',",
+    "        locale: config.i18n?.defaultLocale ?? 'en',",
+    '        noindex: true,',
+    '      });',
     '    }',
-    '    return {',
-    '      meta: [',
-    '        { title: `${entry.title} | ${config.site.title}` },',
-    "        { name: 'description', content: entry.description },",
-    '      ],',
-    '    };',
+    '    return buildQuirePageHead({',
+    '      config,',
+    '      title: `${entry.title} | ${config.site.title}`,',
+    '      description: entry.description,',
+    '      routePath: entry.routePath,',
+    '      locale: entry.locale,',
+    '      isDoc: true,',
+    '    });',
     '  },',
     '  component: DocRouteComponent,',
     '});',
@@ -257,32 +269,66 @@ export function renderDocRouteFile(options: {
 export function renderCustomPageRouteFile(options: {
   readonly routeFilePath: string;
   readonly fileRouteId: string;
+  readonly routePath?: string;
+  readonly locale?: string;
+  readonly availableLocales?: readonly string[];
   readonly page: ShellPageSpec;
 }): string {
   const importPath = toRelativeImport(options.routeFilePath, options.page.filePath);
   const meta = options.page.meta;
+  const routePath = options.routePath ?? options.page.routePath;
+  const localeLiteral = JSON.stringify(options.locale ?? 'en');
   const staticDataLine = meta?.layout === 'bare' ? "  staticData: { quireLayout: 'bare' },\n" : '';
-  const headEntries: string[] = [];
-  if (meta?.title !== undefined) {
-    headEntries.push(`{ title: ${JSON.stringify(meta.title)} }`);
-  }
-  if (meta?.description !== undefined) {
-    headEntries.push(`{ name: 'description', content: ${JSON.stringify(meta.description)} }`);
-  }
-  if (meta?.noindex === true) {
-    headEntries.push("{ name: 'robots', content: 'noindex, nofollow' }");
-  }
-  const headLine =
-    headEntries.length > 0 ? `  head: () => ({ meta: [${headEntries.join(', ')}] }),\n` : '';
+  const availableLocalesLine =
+    options.availableLocales !== undefined && options.availableLocales.length > 0
+      ? `      availableLocales: ${JSON.stringify(options.availableLocales)},\n`
+      : '';
+  const headExtraLine =
+    meta?.head !== undefined && meta.head.length > 0
+      ? `      head: ${JSON.stringify(meta.head)},\n`
+      : '';
+  const jsonLdLine =
+    meta?.jsonLd !== undefined && meta.jsonLd.length > 0
+      ? `      jsonLd: ${JSON.stringify(meta.jsonLd)},\n`
+      : '';
+  const noindexLine = meta?.noindex === true ? '      noindex: true,\n' : '';
+  const titleExpr =
+    meta?.title !== undefined
+      ? `resolveLocalizedText(${JSON.stringify(meta.title)}, locale, defaultLocale)`
+      : 'config.site.title';
+  const descriptionExpr =
+    meta?.description !== undefined
+      ? `resolveLocalizedText(${JSON.stringify(meta.description)}, locale, defaultLocale)`
+      : 'config.i18n?.locales[locale]?.description ?? config.site.description';
 
   return [
+    "import { buildQuirePageHead, resolveLocalizedText } from '@judexlabs/quire/theme';",
     "import { createFileRoute } from '@tanstack/react-router';",
+    "import { config } from 'virtual:quire/config';",
     `import * as PageModule from ${JSON.stringify(importPath)};`,
     '',
     'const PageComponent = PageModule.default;',
+    `const PAGE_LOCALE = ${localeLiteral};`,
+    `const PAGE_ROUTE_PATH = ${JSON.stringify(routePath)};`,
     '',
     `export const Route = createFileRoute(${toSingleQuoted(options.fileRouteId)})({`,
-    staticDataLine + headLine + '  component: PageComponent,',
+    staticDataLine +
+      '  head: () => {\n' +
+      '    const locale = PAGE_LOCALE;\n' +
+      "    const defaultLocale = config.i18n?.defaultLocale ?? 'en';\n" +
+      '    return buildQuirePageHead({\n' +
+      '      config,\n' +
+      `      title: ${titleExpr},\n` +
+      `      description: ${descriptionExpr},\n` +
+      '      routePath: PAGE_ROUTE_PATH,\n' +
+      '      locale,\n' +
+      availableLocalesLine +
+      headExtraLine +
+      jsonLdLine +
+      noindexLine +
+      '    });\n' +
+      '  },\n' +
+      '  component: PageComponent,',
     '});',
     '',
   ].join('\n');

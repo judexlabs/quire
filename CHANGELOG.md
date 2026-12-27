@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to Quire (`@judexlabs/quire` and `@judexlabs/quire-preset-judex`) are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-27
+
+### Added
+
+- **Consolidated 2-package architecture (`@judexlabs/quire` + `@judexlabs/quire-preset-judex`):** Bundles internal `core`, `theme`, and all 4 platform adapters (`@judexlabs/quire/adapters/{cloudflare,node,vercel,netlify}`) inside the single brand-neutral `@judexlabs/quire` package with optional peer dependencies (`@cloudflare/vite-plugin`, `wrangler`, `nitro`), while keeping Judex Labs branding strictly isolated in `@judexlabs/quire-preset-judex`.
+- **Progressive L0/L1/L2 architecture (`@judexlabs/quire`):** CLI (`quire init`, `dev`, `build`, `preview`, `check`), hidden `.quire/` TanStack Start / Vite 8 / Tailwind CSS v4 shell generation, virtual modules (`virtual:quire/*`), convention discovery (`src/pages/`, `src/mdx/`, `src/theme/slots.tsx`, `src/api/`), and a literal recursive-descent `pageMeta` parser supporting TS annotations, `as const` / `satisfies`, comments, nested objects, `head`, and `jsonLd`.
+- **Portable Web Fetch L2 server runtime & adapters:** Built-in `Accept: text/markdown` negotiation with `Vary: Accept`, read-only 3-tool `POST /mcp` (`list_pages`, `read_page`, `search_docs`), canonical redirects, security headers, and `src/api/*` dispatch via `@judexlabs/quire/adapters/cloudflare`, `@judexlabs/quire/adapters/node`, `@judexlabs/quire/adapters/vercel`, and `@judexlabs/quire/adapters/netlify`.
+- **AI-native static Markdown lowering & artifacts (`@judexlabs/quire/core`):** Pure-AST MDX-to-Markdown lowering (zero runtime `eval`) emitting per-route `.md` mirrors, `/llms.txt`, `/llms-full.txt`, optional per-locale `llms*.txt`, `/mcp-index.json`, `sitemap.xml` with `hreflang` alternates, `robots.txt`, flat `404.html`, and pruned Pagefind indexes.
+- **Full bilingual i18n, SEO, fonts, & MDX parity (`@judexlabs/quire/theme`, `@judexlabs/quire/core`):** `LocalizedText` support for `nav`, `footer`, explicit `sidebar`, `pageMeta`, and `seo`; built-in EN/ZH-CN UI dictionary with `useQuireMessages()` and `i18n.locales.*.messages` overrides; localized breadcrumbs and exact home-nav matching; per-page `buildQuirePageHead()` (canonical, `hreflang`, OpenGraph, Twitter Card, XSS-safe JSON-LD); self-hosted `Inter Variable` and `JetBrains Mono Variable` fonts (`theme.fonts`); `docs.editLink` with extended `QuireDocSlotProps`; `rubric-heading-anchor` `#` links; `xml` (`svg`) Shiki highlighting; `<Badge text|label>`, `<Callout>` lowering parity, `<Card icon|description>`, and wrapping `<Tabs>`.
+- **Fail-closed verification & `_headers` merging:** `quire check` (`QUIRE-*` diagnostics), Cloudflare `wrangler.jsonc` validation (`QUIRE-CF-001`) including `assets.run_worker_first` coverage for `server.redirects`, and non-destructive `_headers` merging preserving user `public/_headers` blocks.
+- **Judex Labs preset (`@judexlabs/quire-preset-judex`):** Optional `QuirePlugin` providing `HeaderBrand` (`06B` Meridian Split mark + bilingual `EcosystemSwitcher`), standardized bilingual `Footer`, Tailwind source registration, default Cloudflare security headers, and public-repo hygiene check (`JUDEX-HYGIENE-001`).
+- **Dogfooded docs & release tooling:** Bilingual L2 Cloudflare documentation portal (`apps/docs`), release tag/changelog verifier (`scripts/verify-release-tag.ts`), tarball smoke verifier (`scripts/smoke-pack.ts`), and npm Trusted Publishing (OIDC) release workflow (`.github/workflows/release.yml`).

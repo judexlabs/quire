@@ -117,7 +117,18 @@ export function mergeConfigPatch(
         : undefined,
     ai: base.ai || override.ai ? { ...base.ai, ...override.ai } : undefined,
     search: base.search || override.search ? { ...base.search, ...override.search } : undefined,
-    seo: base.seo || override.seo ? { ...base.seo, ...override.seo } : undefined,
+    seo:
+      base.seo || override.seo
+        ? {
+            ...base.seo,
+            ...override.seo,
+            ...(base.seo?.jsonLd || override.seo?.jsonLd
+              ? {
+                  jsonLd: [...(base.seo?.jsonLd ?? []), ...(override.seo?.jsonLd ?? [])],
+                }
+              : {}),
+          }
+        : undefined,
     server:
       base.server || override.server
         ? {

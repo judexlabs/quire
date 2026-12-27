@@ -34,16 +34,12 @@ Quire 是一款极简、渐进式的文档引擎，将 TanStack Start、React 19
 
 ## 核心包矩阵
 
-| 包名                                  | 版本                                      | 职责                                                                                       |
-| ------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `@judexlabs/quire`                    | <QuireVersion pkg="quire" />              | CLI（`quire`）、隐藏 `.quire/` 外壳生成器、虚拟模块与 Web Fetch 服务端运行时               |
-| `@judexlabs/quire-core`               | <QuireVersion pkg="core" />               | Zod v4 配置解析、内容扫描、MDX 到 Markdown 降级、`llms.txt`、sitemap、Pagefind 与校验内核  |
-| `@judexlabs/quire-theme`              | <QuireVersion pkg="theme" />              | 路由无关默认主题、Rubric 中性 OKLCH 令牌、Base UI 原语与插槽契约                           |
-| `@judexlabs/quire-preset-judex`       | <QuireVersion pkg="preset-judex" />       | Judex Labs 官方预设（`HeaderBrand`、`EcosystemSwitcher`、`Footer`、`_headers` 与卫生检查） |
-| `@judexlabs/quire-adapter-cloudflare` | <QuireVersion pkg="adapter-cloudflare" /> | Cloudflare Workers 适配器与 `wrangler.jsonc`（`QUIRE-CF-001`）校验器                       |
-| `@judexlabs/quire-adapter-node`       | <QuireVersion pkg="adapter-node" />       | Node.js 24+ Nitro 服务端适配器                                                             |
-| `@judexlabs/quire-adapter-vercel`     | <QuireVersion pkg="adapter-vercel" />     | Vercel Build Output API v3 适配器                                                          |
-| `@judexlabs/quire-adapter-netlify`    | <QuireVersion pkg="adapter-netlify" />    | Netlify Functions 适配器                                                                   |
+Quire 对外只发布两个公共 npm 包。内部工作区层（`core`、`theme` 与四大平台适配器）均已内置打包进 `@judexlabs/quire`，平台 SDK 以可选 `peerDependencies` 声明，纯静态站点无需安装。
+
+| 包名                            | 版本                                | 职责                                                                                                                                                      |
+| ------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@judexlabs/quire`              | <QuireVersion pkg="quire" />        | 一体化品牌中性引擎：CLI、`./core`、`./theme`、隐藏 `.quire/` 外壳、`./server` Web Fetch 运行时与可选 `./adapters/{cloudflare,node,vercel,netlify}` 子路径 |
+| `@judexlabs/quire-preset-judex` | <QuireVersion pkg="preset-judex" /> | Judex Labs 官方预设（`HeaderBrand`、`EcosystemSwitcher`、`Footer`、`_headers` 与 `JUDEX-HYGIENE-001` 卫生检查）                                           |
 
 ## 每次构建的默认产物
 

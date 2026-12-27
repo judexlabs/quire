@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from '@judexlabs/quire';
-import { cloudflareAdapter } from '@judexlabs/quire-adapter-cloudflare';
+import { cloudflareAdapter } from '@judexlabs/quire/adapters/cloudflare';
 import { judexPreset } from '@judexlabs/quire-preset-judex';
 import type { QuireDocsData, QuirePackageVersions } from './src/mdx/data-types.ts';
 import { markdownRenderers } from './src/mdx/markdown.ts';
@@ -19,13 +19,7 @@ function readPackageVersion(relPath: string): string {
 function loadQuireDocsData(): Readonly<Record<string, unknown>> {
   const versions: QuirePackageVersions = {
     quire: readPackageVersion('../../packages/quire/package.json'),
-    core: readPackageVersion('../../packages/core/package.json'),
-    theme: readPackageVersion('../../packages/theme/package.json'),
     'preset-judex': readPackageVersion('../../packages/preset-judex/package.json'),
-    'adapter-cloudflare': readPackageVersion('../../packages/adapter-cloudflare/package.json'),
-    'adapter-node': readPackageVersion('../../packages/adapter-node/package.json'),
-    'adapter-vercel': readPackageVersion('../../packages/adapter-vercel/package.json'),
-    'adapter-netlify': readPackageVersion('../../packages/adapter-netlify/package.json'),
   };
 
   const data: QuireDocsData = {
@@ -34,8 +28,8 @@ function loadQuireDocsData(): Readonly<Record<string, unknown>> {
     adapters: [
       {
         id: 'cloudflare',
-        pkg: '@judexlabs/quire-adapter-cloudflare',
-        version: versions['adapter-cloudflare'],
+        pkg: '@judexlabs/quire/adapters/cloudflare',
+        version: versions.quire,
         runtimeEn: 'Cloudflare Workers (@cloudflare/vite-plugin)',
         runtimeZh: 'Cloudflare Workers（@cloudflare/vite-plugin）',
         staticOutDir: 'dist/client',
@@ -44,8 +38,8 @@ function loadQuireDocsData(): Readonly<Record<string, unknown>> {
       },
       {
         id: 'node',
-        pkg: '@judexlabs/quire-adapter-node',
-        version: versions['adapter-node'],
+        pkg: '@judexlabs/quire/adapters/node',
+        version: versions.quire,
         runtimeEn: 'Node.js 24+ (nitro node-server)',
         runtimeZh: 'Node.js 24+（nitro node-server）',
         staticOutDir: '.output/public',
@@ -54,8 +48,8 @@ function loadQuireDocsData(): Readonly<Record<string, unknown>> {
       },
       {
         id: 'vercel',
-        pkg: '@judexlabs/quire-adapter-vercel',
-        version: versions['adapter-vercel'],
+        pkg: '@judexlabs/quire/adapters/vercel',
+        version: versions.quire,
         runtimeEn: 'Vercel Build Output API v3 (nitro vercel)',
         runtimeZh: 'Vercel Build Output API v3（nitro vercel）',
         staticOutDir: '.vercel/output/static',
@@ -64,8 +58,8 @@ function loadQuireDocsData(): Readonly<Record<string, unknown>> {
       },
       {
         id: 'netlify',
-        pkg: '@judexlabs/quire-adapter-netlify',
-        version: versions['adapter-netlify'],
+        pkg: '@judexlabs/quire/adapters/netlify',
+        version: versions.quire,
         runtimeEn: 'Netlify Functions (nitro netlify)',
         runtimeZh: 'Netlify Functions（nitro netlify）',
         staticOutDir: 'dist',
@@ -91,12 +85,6 @@ export default defineConfig({
         tag: 'link',
         attrs: { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
       },
-      {
-        tag: 'meta',
-        attrs: { property: 'og:image', content: 'https://quire.judexlabs.com/og-image.png' },
-      },
-      { tag: 'meta', attrs: { property: 'og:type', content: 'website' } },
-      { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
     ],
   },
   output: 'server',
@@ -121,13 +109,16 @@ export default defineConfig({
     dir: 'docs',
     basePath: '/docs',
     sidebar: 'auto',
+    editLink: {
+      pattern: 'https://github.com/judexlabs/quire/blob/release/apps/docs/:path',
+    },
   },
   mdx: {
     markdownRenderers,
   },
   theme: {
     nav: [
-      { label: 'Docs', href: '/docs' },
+      { label: { en: 'Docs', 'zh-cn': '文档' }, href: '/docs' },
       { label: 'GitHub', href: 'https://github.com/judexlabs/quire', external: true },
     ],
     defaultColorMode: 'system',
@@ -158,6 +149,23 @@ export default defineConfig({
   seo: {
     sitemap: true,
     robots: true,
+    ogImage: '/og-image.png',
+    ogImageAlt: {
+      en: 'Quire — Minimal AI-native documentation engine by Judex Labs',
+      'zh-cn': 'Quire — Judex Labs 极简 AI 原生文档引擎',
+    },
+    ogSiteName: 'Quire — Judex Labs',
+    twitterCard: 'summary_large_image',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: 'Judex Labs',
+        url: 'https://judexlabs.com',
+        logo: 'https://quire.judexlabs.com/icon-512.png',
+        sameAs: ['https://github.com/judexlabs'],
+      },
+    ],
   },
   server: {
     markdownNegotiation: true,

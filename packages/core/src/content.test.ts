@@ -226,4 +226,59 @@ describe('resolveSidebar', () => {
       },
     ]);
   });
+
+  it('resolves explicit bilingual sidebar groups per locale', async () => {
+    const rootDir = await createFixtureRoot({
+      'docs/en/index.md': '---\ntitle: Home\ndescription: EN home.\n---\n',
+      'docs/en/setup.md': '---\ntitle: Setup\ndescription: EN setup.\n---\n',
+      'docs/zh-cn/index.md': '---\ntitle: 首页\ndescription: 中文首页。\n---\n',
+      'docs/zh-cn/setup.md': '---\ntitle: 安装\ndescription: 中文安装。\n---\n',
+    });
+
+    const config = await resolveQuireConfig(
+      {
+        site: { title: 'Bilingual Sidebar' },
+        i18n: {
+          defaultLocale: 'en',
+          locales: {
+            en: { label: 'English', lang: 'en' },
+            'zh-cn': { label: '简体中文', lang: 'zh-CN' },
+          },
+        },
+        docs: {
+          basePath: '/docs',
+          sidebar: [
+            {
+              title: { en: 'Getting Started', 'zh-cn': '快速入门' },
+              items: [
+                { title: { en: 'Overview', 'zh-cn': '概览' }, slug: 'index' },
+                { title: { en: 'Setup', 'zh-cn': '安装' }, slug: 'setup' },
+              ],
+            },
+          ],
+        },
+      },
+      rootDir,
+    );
+
+    const { docs } = await scanDocs(config);
+    expect(resolveSidebar(docs, config, { locale: 'en' })).toEqual([
+      {
+        title: 'Getting Started',
+        items: [
+          { title: 'Overview', slug: 'index', href: '/docs' },
+          { title: 'Setup', slug: 'setup', href: '/docs/setup' },
+        ],
+      },
+    ]);
+    expect(resolveSidebar(docs, config, { locale: 'zh-cn' })).toEqual([
+      {
+        title: '快速入门',
+        items: [
+          { title: '概览', slug: 'index', href: '/zh-cn/docs' },
+          { title: '安装', slug: 'setup', href: '/zh-cn/docs/setup' },
+        ],
+      },
+    ]);
+  });
 });

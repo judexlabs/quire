@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { QuireAdapter } from '@judexlabs/quire/core';
+import type { QuireAdapter } from '@judexlabs/quire-core';
 import { nitro, type NitroPluginConfig } from 'nitro/vite';
 
 export interface VercelAdapterOptions {
@@ -94,7 +94,7 @@ export function vercelAdapter(options?: VercelAdapterOptions): QuireAdapter {
   const outputDir = options?.outputDir ?? '.vercel/output';
   const staticOutDir = path.posix.join(outputDir.split(path.sep).join('/'), 'static');
   return {
-    name: '@judexlabs/quire-adapter-vercel',
+    name: '@judexlabs/quire/adapters/vercel',
     nitroPreset: 'vercel',
     staticOutDir,
     vitePlugins: () => [

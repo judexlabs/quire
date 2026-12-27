@@ -38,16 +38,12 @@ Requires **Node.js `>=24.0.0`** and **React `>=19.0.0`**. See [`INSTALL.md`](./I
 
 ## Packages
 
-| Package                               | Role                                                                                                           |
-| :------------------------------------ | :------------------------------------------------------------------------------------------------------------- |
-| `@judexlabs/quire`                    | CLI (`quire`), hidden `.quire/` TanStack Start / Vite 8 shell generator, virtual modules, and L2 Fetch runtime |
-| `@judexlabs/quire-core`               | Zod v4 config resolver, content scanner, static MDX-to-Markdown lowerer, AI/SEO builders, and `quire check`    |
-| `@judexlabs/quire-theme`              | Router-agnostic default theme, Rubric neutral OKLCH tokens, Base UI primitives, and 9 typed theme slots        |
-| `@judexlabs/quire-preset-judex`       | Optional Judex Labs `QuirePlugin` (`HeaderBrand`, `EcosystemSwitcher`, `Footer`, `_headers`, hygiene guard)    |
-| `@judexlabs/quire-adapter-cloudflare` | Cloudflare Workers adapter and `wrangler.jsonc` (`QUIRE-CF-001`) validator                                     |
-| `@judexlabs/quire-adapter-node`       | Node.js 24+ Nitro server adapter                                                                               |
-| `@judexlabs/quire-adapter-vercel`     | Vercel Build Output API v3 adapter                                                                             |
-| `@judexlabs/quire-adapter-netlify`    | Netlify Functions adapter                                                                                      |
+| Package                         | Role                                                                                                                                                                                                                                                            |
+| :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@judexlabs/quire`              | All-in-one brand-neutral engine: CLI (`quire`), config/content/MDX/AI/check kernel (`./core`), Rubric theme (`./theme`), hidden `.quire/` shell, Web Fetch runtime (`./server`), and optional platform adapters (`./adapters/{cloudflare,node,vercel,netlify}`) |
+| `@judexlabs/quire-preset-judex` | Optional Judex Labs `QuirePlugin` (`HeaderBrand`, `EcosystemSwitcher`, `Footer`, `_headers`, hygiene guard)                                                                                                                                                     |
+
+Internal workspace packages (`packages/core`, `packages/theme`, `packages/adapter-{cloudflare,node,vercel,netlify}`) remain `"private": true` to enforce Node / browser / edge boundaries and are bundled into `@judexlabs/quire`.
 
 ## Core Capabilities
 

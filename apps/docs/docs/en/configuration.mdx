@@ -9,23 +9,23 @@ sidebarLabel: Configuration
 
 ## Top-Level Schema
 
-| Section   | Key Fields                                                                             | Default                                                                                       |
-| --------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `site`    | `title`, `description`, `url`, `base`, `trailingSlash`, `head`                         | `title` inferred from `package.json`; `base: '/'`; `trailingSlash: 'never'`                   |
-| `output`  | `'static' \| 'server'`                                                                 | `'static'`                                                                                    |
-| `adapter` | `QuireAdapter`                                                                         | Required when `output: 'server'` (`QUIRE-CFG-002`)                                            |
-| `i18n`    | `defaultLocale`, `locales` (`label`, `lang`, `dir`, `direction`, `description`)        | Single-locale mode                                                                            |
-| `docs`    | `dir`, `basePath`, `sidebar`, `frontmatterSchema`                                      | `dir: 'docs'`; `basePath: '/docs'` if custom home else `'/'`; `sidebar: 'auto'`               |
-| `pages`   | `dir`                                                                                  | `'src/pages'`                                                                                 |
-| `mdx`     | `remarkPlugins`, `rehypePlugins`, `shikiLanguages`, `components`, `markdownRenderers`  | Built-in GFM, Rubric code highlighter, and built-in lowerers                                  |
-| `theme`   | `css`, `nav`, `footer`, `slots`, `slotOptions`, `components`, `defaultColorMode`       | `defaultColorMode: 'system'`                                                                  |
-| `ai`      | `llmsTxt`, `llmsFullTxt`, `markdownMirrors`, `perLocaleLlms`, `summary`, `portalLinks` | `llmsTxt`, `llmsFullTxt`, `markdownMirrors` all `true`; `perLocaleLlms: false`                |
-| `search`  | `provider: 'pagefind' \| 'none'`                                                       | `'pagefind'`                                                                                  |
-| `seo`     | `sitemap`, `robots`                                                                    | Both `true`                                                                                   |
-| `server`  | `apiDir`, `markdownNegotiation`, `mcp`, `securityHeaders`, `redirects`                 | `apiDir: 'src/api'`; `securityHeaders: true`; `mcp` and `markdownNegotiation` default `false` |
-| `data`    | Static object or async function returning JSON-serializable data                       | `{}`                                                                                          |
-| `plugins` | `readonly QuirePlugin[]`                                                               | `[]`                                                                                          |
-| `vite`    | Extra Vite config merged into `.quire/vite.config.mjs`                                 | `{}`                                                                                          |
+| Section   | Key Fields                                                                                  | Default                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `site`    | `title`, `description`, `url`, `base`, `trailingSlash`, `head`                              | `title` inferred from `package.json`; `base: '/'`; `trailingSlash: 'never'`                   |
+| `output`  | `'static' \| 'server'`                                                                      | `'static'`                                                                                    |
+| `adapter` | `QuireAdapter`                                                                              | Required when `output: 'server'` (`QUIRE-CFG-002`)                                            |
+| `i18n`    | `defaultLocale`, `locales` (`label`, `lang`, `dir`, `direction`, `description`, `messages`) | Single-locale mode                                                                            |
+| `docs`    | `dir`, `basePath`, `sidebar`, `frontmatterSchema`, `editLink`                               | `dir: 'docs'`; `basePath: '/docs'` if custom home else `'/'`; `sidebar: 'auto'`               |
+| `pages`   | `dir`                                                                                       | `'src/pages'`                                                                                 |
+| `mdx`     | `remarkPlugins`, `rehypePlugins`, `shikiLanguages`, `components`, `markdownRenderers`       | Built-in GFM, Rubric code highlighter, and built-in lowerers                                  |
+| `theme`   | `css`, `fonts`, `nav`, `footer`, `slots`, `slotOptions`, `components`, `defaultColorMode`   | `fonts: true`; `defaultColorMode: 'system'`                                                   |
+| `ai`      | `llmsTxt`, `llmsFullTxt`, `markdownMirrors`, `perLocaleLlms`, `summary`, `portalLinks`      | `llmsTxt`, `llmsFullTxt`, `markdownMirrors` all `true`; `perLocaleLlms: false`                |
+| `search`  | `provider: 'pagefind' \| 'none'`                                                            | `'pagefind'`                                                                                  |
+| `seo`     | `sitemap`, `robots`, `ogImage`, `ogImageAlt`, `ogSiteName`, `twitterCard`, `jsonLd`         | `sitemap` and `robots` default `true`; `jsonLd: []`                                           |
+| `server`  | `apiDir`, `markdownNegotiation`, `mcp`, `securityHeaders`, `redirects`                      | `apiDir: 'src/api'`; `securityHeaders: true`; `mcp` and `markdownNegotiation` default `false` |
+| `data`    | Static object or async function returning JSON-serializable data                            | `{}`                                                                                          |
+| `plugins` | `readonly QuirePlugin[]`                                                                    | `[]`                                                                                          |
+| `vite`    | Extra Vite config merged into `.quire/vite.config.mjs`                                      | `{}`                                                                                          |
 
 <Aside type="caution" title="Static vs. server boundary">
   Enabling `server.mcp` or `server.markdownNegotiation`, or placing files under `src/api/` while
@@ -59,7 +59,30 @@ When `i18n` is configured:
 - Default locale routes have no prefix (e.g., `/`, `/docs`, `/docs/configuration`).
 - Non-default locales are prefixed (e.g., `/zh-cn`, `/zh-cn/docs`, `/zh-cn/docs/configuration`).
 - Content defaults to `<docs.dir>/<locale>/` (override per locale via `locales[code].dir`).
+- `i18n.locales[code].messages` overrides any built-in UI chrome label (`search`, `tocTitle`, `previous`, `next`, `editOnGitHub`, etc.).
+- Labels and titles in `theme.nav`, `theme.footer`, explicit `docs.sidebar`, `pageMeta`, and `seo.{ogImageAlt, ogSiteName}` accept `LocalizedText` (`string | Record<string, string>`).
 - `quire check` enforces exact slug parity across all locales (`QUIRE-I18N-001`).
+
+## Edit Links & SEO Metadata
+
+Configure `docs.editLink` with a `:path` template (plus optional `LocalizedText` `label`) to render an edit link below doc pagination and expose `editUrl` to doc slots:
+
+```ts
+docs: {
+  editLink: {
+    pattern: 'https://github.com/acme/docs/blob/main/:path',
+  },
+},
+seo: {
+  ogImage: '/og-image.png',
+  ogImageAlt: { en: 'Acme Docs', 'zh-cn': 'Acme 文档' },
+  ogSiteName: 'Acme Docs',
+  twitterCard: 'summary_large_image',
+  jsonLd: [{ '@context': 'https://schema.org', '@type': 'Organization', name: 'Acme' }],
+},
+```
+
+Quire automatically emits `rel="canonical"`, `hreflang` alternates (with `x-default`), OpenGraph, Twitter Card tags, and XSS-safe `application/ld+json` scripts on every doc and custom page (`seo.jsonLd` merges additively across plugins and user config).
 
 ## Sidebar Resolution
 

@@ -13,6 +13,10 @@ export interface QuireDocSlotProps<
 > extends QuireSlotProps<TOptions> {
   readonly title: string;
   readonly description?: string;
+  readonly slug?: string;
+  readonly filePath?: string;
+  readonly markdownPath?: string;
+  readonly editUrl?: string;
 }
 
 export interface QuireFooterSlotProps<

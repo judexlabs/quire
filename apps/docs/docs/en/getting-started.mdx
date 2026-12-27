@@ -105,11 +105,15 @@ When `src/pages/index.tsx` exists, Quire detects `hasCustomHome` automatically a
 
 ## Upgrade to L2 (Server & Edge)
 
-To serve live `Accept: text/markdown` negotiation, read-only `POST /mcp`, or Web Fetch API routes under `src/api/`, install an adapter such as `@judexlabs/quire-adapter-cloudflare` and set `output: 'server'`:
+To serve live `Accept: text/markdown` negotiation, read-only `POST /mcp`, or Web Fetch API routes under `src/api/`, install only the optional peer dependency for your platform (for example `@cloudflare/vite-plugin` and `wrangler` for Cloudflare Workers), import the adapter from `@judexlabs/quire/adapters/*`, and set `output: 'server'`:
+
+```bash
+pnpm add -D @cloudflare/vite-plugin wrangler
+```
 
 ```ts
 import { defineConfig } from '@judexlabs/quire';
-import { cloudflareAdapter } from '@judexlabs/quire-adapter-cloudflare';
+import { cloudflareAdapter } from '@judexlabs/quire/adapters/cloudflare';
 
 export default defineConfig({
   site: {

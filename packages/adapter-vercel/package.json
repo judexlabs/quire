@@ -1,6 +1,7 @@
 {
   "name": "@judexlabs/quire-adapter-vercel",
   "version": "0.1.0",
+  "private": true,
   "description": "Vercel Build Output API v3 server adapter for Quire powered by Nitro.",
   "license": "MIT",
   "repository": {
@@ -23,9 +24,6 @@
     },
     "./package.json": "./package.json"
   },
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
     "build": "cd ../.. && vp pack -W packages/adapter-vercel",
     "typecheck": "tsc --noEmit"
@@ -34,10 +32,7 @@
     "nitro": "^3.0.26122300"
   },
   "devDependencies": {
-    "@judexlabs/quire": "workspace:*"
-  },
-  "peerDependencies": {
-    "@judexlabs/quire": ">=0.1.0"
+    "@judexlabs/quire-core": "workspace:*"
   },
   "engines": {
     "node": ">=24.0.0"

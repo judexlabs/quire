@@ -5,7 +5,7 @@ order: 5
 sidebarLabel: 主题与 Rubric
 ---
 
-`@judexlabs/quire-theme` 与具体路由解耦，基于 `@base-ui/react`、`motion`、`lucide-react` 以及与 Rubric 同步的中性 OKLCH CSS 变量构建。默认主题禁用系统原生 `<select>`，遵循 `prefers-reduced-motion`，并使用 `overflow-x: clip` 而非 `overflow-x: hidden`。
+`@judexlabs/quire/theme` 与具体路由解耦，基于 `@base-ui/react`、`motion`、`lucide-react` 以及与 Rubric 同步的中性 OKLCH CSS 变量构建。默认主题禁用系统原生 `<select>`，遵循 `prefers-reduced-motion`，并使用 `overflow-x: clip` 而非 `overflow-x: hidden`。
 
 ## 中性 OKLCH 令牌
 
@@ -24,6 +24,12 @@ Quire 生成的 `.quire/entry.css` 使用 Tailwind CSS v4 `@import "tailwindcss"
 - `--accent`、`--accent-foreground`、`--border`、`--input`、`--ring`
 - `--success`、`--warning`、`--destructive`、`--destructive-foreground`
 - `--rubric-code-bg` 与 `--rubric-code-*` 代码语法令牌（同时覆盖浅色与 `.dark` / `[data-theme="dark"]`）
+
+## 自托管可变字体与 UI 文案词典
+
+`@judexlabs/quire/theme` 内置通过 `@fontsource-variable/*`（`SIL OFL-1.1`）分发的 `Inter Variable` 与 `JetBrains Mono Variable` 自托管可变字体，并会自动注入 `.quire/entry.css`。如需改用自定义字体，可在 `quire.config.ts` 中设置 `theme.fonts: false`。
+
+主题自带中英文默认 UI 词典，自动本地化顶部导航控件、搜索弹窗、面包屑、侧边栏、目录、分页、编辑链接与 `404` 页面。自定义组件可通过 `useQuireMessages()` 读取当前语言文案，也可通过 `i18n.locales[code].messages` 覆盖单个键。
 
 ## 颜色模式与零闪烁水合
 
@@ -45,7 +51,7 @@ Quire 生成的 `.quire/entry.css` 使用 Tailwind CSS v4 `@import "tailwindcss"
 | `Footer`          | `QuireFooterSlotProps`   | 全站页脚地标               |
 | `NotFound`        | `QuireNotFoundSlotProps` | 自定义 `404` 视图          |
 
-可通过 `theme.slotOptions` 向插槽传递可序列化配置，并在组件内用 `useQuireSlotOptions()` 读取。
+可通过 `theme.slotOptions` 向插槽传递可序列化配置，并在组件内用 `useQuireSlotOptions()` 读取。`DocHeaderBefore` 与 `DocFooterAfter` 的 `QuireDocSlotProps` 还会额外接收 `slug`、`filePath`、`markdownPath` 与 `editUrl`。
 
 <Aside type="note" title="插槽叠加顺序">
   插件提供的 `themeSlots` 会按注册顺序率先加载，随后是用户的 `theme.slots`（或
@@ -54,12 +60,16 @@ Quire 生成的 `.quire/entry.css` 使用 Tailwind CSS v4 `@import "tailwindcss"
 
 ## 自定义页面
 
-`src/pages/` 下的任意 React 组件都会自动注册为包裹在 `SiteShell` 中的路由（将 `pageMeta.layout` 设为 `'bare'` 可独立渲染）。导出字面量 `pageMeta` 对象即可自动生成 `<title>`、`<meta name="description">` 与 `noindex` 标签：
+`src/pages/` 下的任意 React 组件都会自动注册为包裹在 `SiteShell` 中的路由（将 `pageMeta.layout` 设为 `'bare'` 可独立渲染）。导出字面量 `pageMeta` 对象（支持 TS 类型注解、`as const` / `satisfies`、多语 `LocalizedText` `title` 与 `description`、`head`、`jsonLd` 以及 `noindex`），Quire 即会通过 `buildQuirePageHead()` 自动输出完整的每页 SEO 元数据：
 
 ```tsx
 export const pageMeta = {
-  title: 'Quire',
-  description: '极简 AI 原生文档引擎。',
+  title: { en: 'Quire', 'zh-cn': 'Quire 中文' },
+  description: {
+    en: 'Minimal AI-native documentation engine.',
+    'zh-cn': '极简 AI 原生文档引擎。',
+  },
+  jsonLd: [{ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Quire' }],
 };
 ```
 

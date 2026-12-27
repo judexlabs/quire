@@ -9,12 +9,7 @@ export default defineConfig({
     fixedExtension: false,
     platform: 'node',
     deps: {
-      neverBundle: [
-        '@judexlabs/quire',
-        '@judexlabs/quire/core',
-        /^@cloudflare\/vite-plugin(\/|$)/,
-        /^wrangler(\/|$)/,
-      ],
+      neverBundle: ['@judexlabs/quire-core', /^@cloudflare\/vite-plugin(\/|$)/, /^wrangler(\/|$)/],
     },
   },
 });

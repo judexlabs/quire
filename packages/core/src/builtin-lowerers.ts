@@ -37,34 +37,46 @@ function convertUnorderedSteps(markdown: string): string {
   return result.join('\n');
 }
 
+const renderAside: MarkdownComponentRenderer = (props, childrenMarkdown) => {
+  const type = readNonEmptyString(props, 'type') ?? 'note';
+  const title = readNonEmptyString(props, 'title');
+  const header = formatCalloutTitle(type, title);
+  const trimmed = childrenMarkdown.trim();
+  if (trimmed.length === 0) {
+    return `> ${header}`;
+  }
+  const bodyLines = trimmed
+    .split('\n')
+    .map((line) => (line.trim().length === 0 ? '>' : `> ${line}`));
+  return [`> ${header}`, '>', ...bodyLines].join('\n');
+};
+
 export const BUILTIN_MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownComponentRenderer>> = {
-  Aside(props, childrenMarkdown) {
-    const type = readNonEmptyString(props, 'type') ?? 'note';
-    const title = readNonEmptyString(props, 'title');
-    const header = formatCalloutTitle(type, title);
-    const trimmed = childrenMarkdown.trim();
-    if (trimmed.length === 0) {
-      return `> ${header}`;
-    }
-    const bodyLines = trimmed
-      .split('\n')
-      .map((line) => (line.trim().length === 0 ? '>' : `> ${line}`));
-    return [`> ${header}`, '>', ...bodyLines].join('\n');
-  },
+  Aside: renderAside,
+  Callout: renderAside,
   Badge(props, childrenMarkdown) {
-    const label = childrenMarkdown.trim() || readNonEmptyString(props, 'label') || '';
+    const label =
+      childrenMarkdown.trim() ||
+      readNonEmptyString(props, 'text') ||
+      readNonEmptyString(props, 'label') ||
+      '';
     return label.length > 0 ? `\`${label}\`` : '';
   },
   Card(props, childrenMarkdown) {
     const title = readNonEmptyString(props, 'title');
+    const description = readNonEmptyString(props, 'description');
     const href = readNonEmptyString(props, 'href');
     const trimmed = childrenMarkdown.trim();
+    const body =
+      description !== undefined && trimmed.length > 0
+        ? `${description}\n\n${trimmed}`
+        : (description ?? trimmed);
     if (title === undefined) {
-      return trimmed;
+      return body;
     }
     const safeHref = href !== undefined && !isUnsafeUrlScheme(href, true) ? href : undefined;
     const heading = safeHref !== undefined ? `### [${title}](${safeHref})` : `### ${title}`;
-    return trimmed.length > 0 ? `${heading}\n\n${trimmed}` : heading;
+    return body.length > 0 ? `${heading}\n\n${body}` : heading;
   },
   CardGrid(_props, childrenMarkdown) {
     return childrenMarkdown.trim();

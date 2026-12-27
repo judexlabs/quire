@@ -2,6 +2,7 @@
 
 import {
   QuireLink,
+  resolveLocalizedText,
   rewriteBaseHref,
   useQuireLocale,
   useQuireNavigation,
@@ -102,12 +103,16 @@ export function JudexFooter({ footer, slotOptions }: JudexFooterProps): ReactEle
     if (!seenHrefs.has(extra.href)) {
       seenHrefs.add(extra.href);
       links.push({
-        label: extra.label,
+        label: resolveLocalizedText(extra.label, localeState.code, localeState.defaultLocale),
         href: extra.href,
         external: extra.external === true,
       });
     }
   }
+  const copyrightText =
+    footer.copyright !== undefined
+      ? resolveLocalizedText(footer.copyright, localeState.code, localeState.defaultLocale)
+      : copy.copyright;
 
   return (
     <footer
@@ -119,7 +124,7 @@ export function JudexFooter({ footer, slotOptions }: JudexFooterProps): ReactEle
         <div className="flex shrink-0 items-center gap-2">
           <JudexMark size={18} />
           <span className="font-mono text-xs tracking-[0.04em] whitespace-nowrap text-muted-foreground tabular-nums">
-            {footer.copyright ?? copy.copyright}
+            {copyrightText}
           </span>
         </div>
 

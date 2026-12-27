@@ -10,8 +10,6 @@ import { createQuireVitePlugin } from './vite-plugin.ts';
 
 const MANAGED_PACKAGES = [
   '@judexlabs/quire',
-  '@judexlabs/quire-core',
-  '@judexlabs/quire-theme',
   '@tanstack/react-router',
   '@tanstack/react-start',
   'react',

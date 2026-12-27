@@ -9,7 +9,7 @@ export default defineConfig({
     fixedExtension: false,
     platform: 'node',
     deps: {
-      neverBundle: ['@judexlabs/quire', '@judexlabs/quire/core', /^nitro(\/|$)/],
+      neverBundle: ['@judexlabs/quire-core', /^nitro(\/|$)/],
     },
   },
 });

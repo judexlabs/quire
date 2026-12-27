@@ -10,7 +10,7 @@ describe('lowerMdxToMarkdown', () => {
       'description: Built-in lowering test.',
       '---',
       '',
-      'import { Aside, Tabs, TabItem, Steps, Card, CardGrid, Badge } from "@judexlabs/quire-theme";',
+      'import { Aside, Tabs, TabItem, Steps, Card, CardGrid, Badge } from "@judexlabs/quire/theme";',
       '',
       '<Badge>New</Badge>',
       '',
@@ -352,5 +352,37 @@ describe('lowerMdxToMarkdown', () => {
       expect(diagnostic.code).toBe('QUIRE-MDX-001');
       expect(diagnostic.severity).toBe('error');
     }
+  });
+
+  it('lowers Badge text/label props, Callout alias, and Card description prop cleanly', () => {
+    const source = [
+      '<Badge text="MIT" variant="note" /> <Badge label="v2" />',
+      '',
+      '<Callout type="warning" title="Careful">',
+      'Watch out.',
+      '</Callout>',
+      '',
+      '<Card title="CLI" description="Command line" href="/docs/cli" />',
+      '',
+      '<Card title="API" description="REST API" href="/docs/api">',
+      'Extra body.',
+      '</Card>',
+      '',
+    ].join('\n');
+
+    const result = lowerMdxToMarkdown(source, {
+      data: {},
+      locale: 'en',
+      slug: 'aliases',
+      frontmatter: { title: 'Aliases' },
+    });
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.markdown).toContain('`MIT`');
+    expect(result.markdown).toContain('`v2`');
+    expect(result.markdown).toContain('> **Warning: Careful**');
+    expect(result.markdown).toContain('> Watch out.');
+    expect(result.markdown).toContain('### [CLI](/docs/cli)\n\nCommand line');
+    expect(result.markdown).toContain('### [API](/docs/api)\n\nREST API\n\nExtra body.');
   });
 });

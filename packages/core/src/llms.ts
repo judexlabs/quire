@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { DocRecord } from './content.ts';
+import { resolveLocalizedText } from './i18n.ts';
 import { lowerMdxToMarkdown } from './markdown-lower.ts';
 import {
   buildMcpDocsIndex,
@@ -104,6 +105,8 @@ function renderSidebarListLines(
   docsByRoute: ReadonlyMap<string, DocRecord>,
   docsBySlug: ReadonlyMap<string, DocRecord>,
   config: ResolvedQuireConfig,
+  locale: string,
+  defaultLocale: string,
   seenRoutes: Set<string>,
   depth = 0,
 ): string[] {
@@ -111,6 +114,7 @@ function renderSidebarListLines(
   const lines: string[] = [];
 
   for (const item of items) {
+    const title = resolveLocalizedText(item.title, locale, defaultLocale);
     const matched =
       (item.href !== undefined ? docsByRoute.get(item.href) : undefined) ??
       (item.slug !== undefined
@@ -120,15 +124,15 @@ function renderSidebarListLines(
       seenRoutes.add(matched.routePath);
       const targetPath = config.ai.markdownMirrors ? matched.markdownPath : matched.routePath;
       const url = formatSiteUrl(targetPath, config);
-      lines.push(`${indent}- [${item.title}](${url}): ${matched.description}`);
+      lines.push(`${indent}- [${title}](${url}): ${matched.description}`);
     } else if (item.href !== undefined) {
       const href =
         item.href.startsWith('http://') || item.href.startsWith('https://')
           ? item.href
           : formatSiteUrl(item.href, config);
-      lines.push(`${indent}- [${item.title}](${href})`);
+      lines.push(`${indent}- [${title}](${href})`);
     } else {
-      lines.push(`${indent}- ${item.title}`);
+      lines.push(`${indent}- ${title}`);
     }
 
     if (item.items !== undefined && item.items.length > 0) {
@@ -138,6 +142,8 @@ function renderSidebarListLines(
           docsByRoute,
           docsBySlug,
           config,
+          locale,
+          defaultLocale,
           seenRoutes,
           depth + 1,
         ),
@@ -178,6 +184,7 @@ function buildLlmsTxt(
   const docsBySlug = new Map(localeDocs.map((doc) => [doc.slug, doc]));
   const seenRoutes = new Set<string>();
 
+  const defaultLocale = config.i18n?.defaultLocale ?? 'en';
   lines.push('', '## Documentation');
   for (const group of sidebar) {
     const groupLines = renderSidebarListLines(
@@ -185,10 +192,13 @@ function buildLlmsTxt(
       docsByRoute,
       docsBySlug,
       config,
+      locale,
+      defaultLocale,
       seenRoutes,
     );
     if (groupLines.length > 0) {
-      lines.push('', `### ${group.title}`, '', ...groupLines);
+      const groupTitle = resolveLocalizedText(group.title, locale, defaultLocale);
+      lines.push('', `### ${groupTitle}`, '', ...groupLines);
     }
   }
 

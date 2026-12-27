@@ -17,6 +17,7 @@ export const RUBRIC_LANGUAGES = [
   'toml',
   'tsx',
   'typescript',
+  'xml',
   'yaml',
 ] as const;
 
@@ -30,6 +31,7 @@ export const RUBRIC_LANGUAGE_ALIASES: Readonly<Record<string, RubricLanguageId>>
   md: 'markdown',
   py: 'python',
   rs: 'rust',
+  svg: 'xml',
   ts: 'typescript',
   yml: 'yaml',
   txt: 'text',

@@ -21,29 +21,33 @@ The `quire` binary ships in `@judexlabs/quire` (<QuireVersion />).
 
 ## Diagnostic Codes
 
-| Code                | Phase          | Meaning                                                                                                                                                            |
-| ------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `QUIRE-CFG-001`     | source         | Server-only feature (`server.mcp`, `server.markdownNegotiation`, or `src/api/*`) enabled with `output: 'static'`                                                   |
-| `QUIRE-CFG-002`     | config         | `output: 'server'` configured without an `adapter`                                                                                                                 |
-| `QUIRE-CFG-003`     | config         | Schema validation failure or invalid `quire.config.ts` / `package.json`                                                                                            |
-| `QUIRE-CFG-004`     | config         | `i18n.defaultLocale` missing from `i18n.locales`                                                                                                                   |
-| `QUIRE-CFG-005`     | config         | Unknown locale passed to `resolveLocaleDir` or `toLocalizedPath`                                                                                                   |
-| `QUIRE-CNT-001`     | source         | Locale docs directory missing (warning)                                                                                                                            |
-| `QUIRE-CNT-002`     | source         | Missing or invalid YAML frontmatter block                                                                                                                          |
-| `QUIRE-CNT-003`     | source         | Frontmatter failed base or custom Zod schema validation                                                                                                            |
-| `QUIRE-CNT-004`     | source         | Duplicate route path collision across doc files                                                                                                                    |
-| `QUIRE-I18N-001`    | source         | Missing or extra doc slug breaking locale parity                                                                                                                   |
-| `QUIRE-SIDEBAR-001` | source         | Orphan doc omitted from an explicit `docs.sidebar` array                                                                                                           |
-| `QUIRE-LINK-001`    | source / built | Broken internal link or `#anchor` reference                                                                                                                        |
-| `QUIRE-MDX-001`     | source / build | Unregistered PascalCase JSX, unsafe HTML/URL, spread prop, or dynamic expression during static lowering                                                            |
-| `QUIRE-MDX-002`     | build          | String `remark`/`rehype` plugin specifier passed to `createMdxOptions` instead of an imported plugin function                                                      |
-| `QUIRE-AI-001`      | built          | Missing `llms*.txt` artifact, or raw JSX / ESM `import`/`export` leaked into `.md` or `llms*.txt`                                                                  |
-| `QUIRE-HYGIENE-001` | built          | Machine home path or local loopback URL leaked into built HTML, Markdown, XML, or JSON                                                                             |
-| `QUIRE-BUILD-001`   | built          | Missing build directory, missing flat `404.html`, or forbidden nested `404/index.html`                                                                             |
-| `QUIRE-SEO-001`     | built          | Missing or malformed `sitemap.xml` or `robots.txt`                                                                                                                 |
-| `QUIRE-SEARCH-001`  | built          | Missing `pagefind/pagefind.js` (`error`) or unpruned Pagefind UI asset (`warning`)                                                                                 |
-| `QUIRE-CF-001`      | source         | Cloudflare `wrangler.jsonc` missing `compatibility_date >= 2026-08-04`, `nodejs_compat`, `404-page`, `drop-trailing-slash`, or required `run_worker_first` entries |
-| `JUDEX-HYGIENE-001` | source         | Public-repo hygiene violation reported by `@judexlabs/quire-preset-judex`                                                                                          |
+| Code                | Phase          | Meaning                                                                                                                                                                                                        |
+| ------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `QUIRE-CFG-001`     | source         | Server-only feature (`server.mcp`, `server.markdownNegotiation`, or `src/api/*`) enabled with `output: 'static'`                                                                                               |
+| `QUIRE-CFG-002`     | config         | `output: 'server'` configured without an `adapter`                                                                                                                                                             |
+| `QUIRE-CFG-003`     | config         | Schema validation failure or invalid `quire.config.ts` / `package.json`                                                                                                                                        |
+| `QUIRE-CFG-004`     | config         | `i18n.defaultLocale` missing from `i18n.locales`                                                                                                                                                               |
+| `QUIRE-CFG-005`     | config         | Unknown locale passed to `resolveLocaleDir` or `toLocalizedPath`                                                                                                                                               |
+| `QUIRE-CNT-001`     | source         | Locale docs directory missing (warning)                                                                                                                                                                        |
+| `QUIRE-CNT-002`     | source         | Missing or invalid YAML frontmatter block                                                                                                                                                                      |
+| `QUIRE-CNT-003`     | source         | Frontmatter failed base or custom Zod schema validation                                                                                                                                                        |
+| `QUIRE-CNT-004`     | source         | Duplicate route path collision across doc files                                                                                                                                                                |
+| `QUIRE-I18N-001`    | source         | Missing or extra doc slug breaking locale parity                                                                                                                                                               |
+| `QUIRE-SIDEBAR-001` | source         | Orphan doc omitted from an explicit `docs.sidebar` array                                                                                                                                                       |
+| `QUIRE-LINK-001`    | source / built | Broken internal link or `#anchor` reference                                                                                                                                                                    |
+| `QUIRE-MDX-001`     | source / build | Unregistered PascalCase JSX, unsafe HTML/URL, spread prop, or dynamic expression during static lowering                                                                                                        |
+| `QUIRE-MDX-002`     | build          | String `remark`/`rehype` plugin specifier passed to `createMdxOptions` instead of an imported plugin function                                                                                                  |
+| `QUIRE-AI-001`      | built          | Missing `llms*.txt` artifact, or raw JSX / ESM `import`/`export` leaked into `.md` or `llms*.txt`                                                                                                              |
+| `QUIRE-HYGIENE-001` | built          | Machine home path or local loopback URL leaked into built HTML, Markdown, XML, or JSON                                                                                                                         |
+| `QUIRE-BUILD-001`   | built          | Missing build directory, missing flat `404.html`, or forbidden nested `404/index.html`                                                                                                                         |
+| `QUIRE-SEO-001`     | built          | Missing or malformed `sitemap.xml` or `robots.txt`                                                                                                                                                             |
+| `QUIRE-SEARCH-001`  | built          | Missing `pagefind/pagefind.js` (`error`) or unpruned Pagefind UI asset (`warning`)                                                                                                                             |
+| `QUIRE-CF-001`      | source         | Cloudflare `wrangler.jsonc` missing `compatibility_date >= 2026-08-04`, `nodejs_compat`, `404-page`, `drop-trailing-slash`, or required `run_worker_first` entries (including `server.redirects` `from` paths) |
+| `JUDEX-HYGIENE-001` | source         | Public-repo hygiene violation reported by `@judexlabs/quire-preset-judex`                                                                                                                                      |
+
+## `_headers` Merging
+
+When `server.securityHeaders` is enabled, `quire build` merges baseline security headers and immutable `/assets/*` caching into any existing `public/_headers` file without overwriting custom route blocks (such as CORS headers on JSON endpoints) or explicit user header overrides.
 
 ## Recommended CI Gate
 

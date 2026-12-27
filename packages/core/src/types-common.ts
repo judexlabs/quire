@@ -1,3 +1,5 @@
+import type { LocalizedText, QuireUiMessages } from './types-i18n.ts';
+
 export interface HeadTag {
   readonly tag: string;
   readonly attrs?: Readonly<Record<string, string | boolean>>;
@@ -5,28 +7,29 @@ export interface HeadTag {
 }
 
 export interface NavItem {
-  readonly label: string;
+  readonly label: LocalizedText;
   readonly href: string;
   readonly external?: boolean;
   readonly match?: 'exact' | 'prefix';
+  readonly localize?: boolean;
 }
 
 export interface FooterConfig {
-  readonly copyright?: string;
+  readonly copyright?: LocalizedText;
   readonly columns?: readonly {
-    readonly heading: string;
+    readonly heading: LocalizedText;
     readonly links: readonly {
-      readonly label: string;
+      readonly label: LocalizedText;
       readonly href: string;
       readonly external?: boolean;
     }[];
   }[];
   readonly links?: readonly {
-    readonly label: string;
+    readonly label: LocalizedText;
     readonly href: string;
     readonly external?: boolean;
   }[];
-  readonly note?: string;
+  readonly note?: LocalizedText;
 }
 
 export interface PortalLink {
@@ -47,4 +50,5 @@ export interface LocaleConfig {
   readonly dir?: string;
   readonly direction?: 'ltr' | 'rtl';
   readonly description?: string;
+  readonly messages?: QuireUiMessages;
 }

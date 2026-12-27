@@ -1,5 +1,5 @@
 import { cloudflare } from '@cloudflare/vite-plugin';
-import type { QuireAdapter } from '@judexlabs/quire/core';
+import type { QuireAdapter } from '@judexlabs/quire-core';
 import { createWranglerCheckHook } from './wrangler-check.ts';
 
 export interface CloudflareAdapterOptions {
@@ -16,8 +16,8 @@ export interface CloudflareAdapterOptions {
 export function cloudflareAdapter(options?: CloudflareAdapterOptions): QuireAdapter {
   const viteEnvironmentName = options?.viteEnvironmentName ?? 'ssr';
   return {
-    name: '@judexlabs/quire-adapter-cloudflare',
-    workerEntry: '@judexlabs/quire-adapter-cloudflare/worker-entry',
+    name: '@judexlabs/quire/adapters/cloudflare',
+    workerEntry: '@judexlabs/quire/adapters/cloudflare/worker-entry',
     vitePlugins: () => [
       cloudflare({
         viteEnvironment: { name: viteEnvironmentName },

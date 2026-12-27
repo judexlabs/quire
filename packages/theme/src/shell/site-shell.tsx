@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { useQuireConfig } from '../context/quire-context.tsx';
+import { useQuireMessages } from '../context/use-quire-messages.ts';
 import { cn } from '../lib/utils.ts';
 import { SearchDialog } from './search-dialog.tsx';
 import { SiteFooter } from './site-footer.tsx';
@@ -17,6 +18,7 @@ export interface SiteShellProps {
  */
 export function SiteShell({ children, className }: SiteShellProps): ReactElement {
   const config = useQuireConfig();
+  const messages = useQuireMessages();
   const [searchOpen, setSearchOpen] = useState(false);
   const searchEnabled = config.search?.provider !== 'none';
 
@@ -47,7 +49,7 @@ export function SiteShell({ children, className }: SiteShellProps): ReactElement
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:border focus:border-border focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground"
       >
-        Skip to content
+        {messages.skipToContent}
       </a>
       <SiteHeader
         onOpenSearch={() => {

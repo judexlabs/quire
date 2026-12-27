@@ -1,6 +1,7 @@
 {
   "name": "@judexlabs/quire-core",
   "version": "0.1.0",
+  "private": true,
   "description": "Framework-agnostic config, plugin, i18n, content, MDX, AI lowering, Pagefind, and verification kernel for Quire.",
   "license": "MIT",
   "repository": {
@@ -22,9 +23,6 @@
       "import": "./dist/index.js"
     },
     "./package.json": "./package.json"
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "scripts": {
     "build": "vp pack",

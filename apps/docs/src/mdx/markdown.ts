@@ -55,11 +55,11 @@ function renderAdapterMatrix(
 
   const header = isZh
     ? [
-        '| 适配器包 | 版本 | 运行时 / 预设 | 静态产物目录 | `Accept: text/markdown` 实时协商 |',
+        '| 适配器入口 | 版本 | 运行时 / 预设 | 静态产物目录 | `Accept: text/markdown` 实时协商 |',
         '| --- | --- | --- | --- | --- |',
       ]
     : [
-        '| Adapter Package | Version | Runtime / Preset | Static Output Dir | Live `Accept: text/markdown` |',
+        '| Adapter Entrypoint | Version | Runtime / Preset | Static Output Dir | Live `Accept: text/markdown` |',
         '| --- | --- | --- | --- | --- |',
       ];
 

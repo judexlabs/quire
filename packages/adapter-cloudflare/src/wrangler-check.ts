@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { CheckDiagnostic, QuireCheckHook, ResolvedQuireConfig } from '@judexlabs/quire/core';
+import type { CheckDiagnostic, QuireCheckHook, ResolvedQuireConfig } from '@judexlabs/quire-core';
 
 const MIN_COMPATIBILITY_DATE = '2026-08-04';
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -156,6 +156,10 @@ function collectRequiredWorkerFirstRoutes(config: ResolvedQuireConfig): string[]
   const required = new Set<string>([prefixWithBase('/api/*', basePrefix)]);
   if (config.server.mcp.enabled) {
     required.add(prefixWithBase(config.server.mcp.path, basePrefix));
+  }
+  for (const redirect of config.server.redirects) {
+    const cleanFrom = normalizeDocsBase(redirect.from);
+    required.add(prefixWithBase(cleanFrom, basePrefix));
   }
   if (config.server.markdownNegotiation) {
     const base = normalizeDocsBase(config.docs.basePath);

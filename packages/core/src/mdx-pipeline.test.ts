@@ -55,6 +55,10 @@ describe('createMdxOptions', () => {
     expect(compiled).not.toContain('style: {');
     expect(compiled).not.toContain('style="');
 
+    expect(compiled).toContain('className: "rubric-heading-anchor"');
+    expect(compiled).toContain('children: "#"');
+    expect(compiled).not.toContain('quire-heading-anchor');
+
     expect(compiled).toContain('"/quire-demo/docs/guide"');
     expect(compiled).toContain('"https://example.com"');
     expect(compiled).toContain('"#details"');
@@ -78,5 +82,25 @@ describe('createMdxOptions', () => {
     );
 
     expect(compiled).toContain('href: "/docs/guide"');
+  });
+
+  it('highlights svg fenced code blocks via the xml grammar', async () => {
+    const config = await resolveQuireConfig(
+      {
+        site: { title: 'SVG Highlight', base: '/' },
+      },
+      'quire-mdx-svg',
+    );
+
+    const source = [
+      '```svg',
+      '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z" /></svg>',
+      '```',
+      '',
+    ].join('\n');
+
+    const compiled = String(await compile(source, createMdxOptions(config)));
+    expect(compiled).toContain('"data-lang": "xml"');
+    expect(compiled).toContain('className: "rc-tag"');
   });
 });

@@ -1,6 +1,7 @@
 {
   "name": "@judexlabs/quire-adapter-cloudflare",
   "version": "0.1.0",
+  "private": true,
   "description": "Cloudflare Workers server adapter for Quire.",
   "license": "MIT",
   "repository": {
@@ -27,9 +28,6 @@
     },
     "./package.json": "./package.json"
   },
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
     "build": "cd ../.. && vp pack -W packages/adapter-cloudflare",
     "typecheck": "tsc --noEmit"
@@ -39,10 +37,7 @@
     "wrangler": "^4.176.1"
   },
   "devDependencies": {
-    "@judexlabs/quire": "workspace:*"
-  },
-  "peerDependencies": {
-    "@judexlabs/quire": ">=0.1.0"
+    "@judexlabs/quire-core": "workspace:*"
   },
   "engines": {
     "node": ">=24.0.0"

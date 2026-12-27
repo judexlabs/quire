@@ -62,6 +62,7 @@ function resolveLocaleState(
     defaultLocale: config.i18n.defaultLocale,
     locales: localeList,
     isMultiLocale: localeList.length > 1,
+    ...(active.messages !== undefined ? { messages: active.messages } : {}),
   };
 }
 

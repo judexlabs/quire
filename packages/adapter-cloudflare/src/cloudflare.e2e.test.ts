@@ -4,7 +4,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveQuireConfig } from '@judexlabs/quire/core';
+import { resolveQuireConfig } from '@judexlabs/quire-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { cloudflareAdapter } from './index.ts';
 import { validateWranglerConfig } from './wrangler-check.ts';

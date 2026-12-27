@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { QuireAdapter } from '@judexlabs/quire/core';
+import type { QuireAdapter } from '@judexlabs/quire-core';
 import { nitro, type NitroPluginConfig } from 'nitro/vite';
 
 export interface NodeAdapterOptions {
@@ -16,9 +16,9 @@ export function nodeAdapter(options?: NodeAdapterOptions): QuireAdapter {
   const outputDir = options?.outputDir ?? '.output';
   const staticOutDir = path.posix.join(outputDir.split(path.sep).join('/'), 'public');
   return {
-    name: '@judexlabs/quire-adapter-node',
+    name: '@judexlabs/quire/adapters/node',
     nitroPreset: 'node-server',
-    workerEntry: '@judexlabs/quire-adapter-node/static-fallback',
+    workerEntry: '@judexlabs/quire/adapters/node/static-fallback',
     staticOutDir,
     vitePlugins: () => [
       ...nitro({

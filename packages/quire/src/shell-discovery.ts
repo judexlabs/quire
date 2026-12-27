@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { PageMeta, ResolvedQuireConfig } from '@judexlabs/quire-core';
+import { parseStaticPageMeta } from './page-meta-parser.ts';
 
 export interface ShellPageSpec {
   readonly filePath: string;
@@ -20,7 +21,6 @@ export interface ShellApiSpec {
 
 const PAGE_EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js'] as const;
 const API_EXTENSIONS = ['.ts', '.js', '.mts', '.mjs'] as const;
-const PAGE_META_PATTERN = /export\s+const\s+pageMeta\s*=\s*(\{[\s\S]*?\})\s*;/;
 
 function compareStrings(left: string, right: string): number {
   if (left < right) {
@@ -77,38 +77,6 @@ function fileStemToRouteSegments(relPath: string): {
     routePath: mapped.length === 0 ? '/' : `/${mapped.join('/')}`,
     isDynamic,
     isIndex,
-  };
-}
-
-function parseStaticPageMeta(source: string): PageMeta | undefined {
-  const match = PAGE_META_PATTERN.exec(source);
-  if (!match || match[1] === undefined) {
-    return undefined;
-  }
-  const block = match[1];
-  const titleMatch = /title\s*:\s*['"]([^'"]+)['"]/.exec(block);
-  if (!titleMatch || titleMatch[1] === undefined) {
-    return undefined;
-  }
-  const descriptionMatch = /description\s*:\s*['"]([^'"]+)['"]/.exec(block);
-  const layoutMatch = /layout\s*:\s*['"](page|docs|bare)['"]/.exec(block);
-  const noindexMatch = /noindex\s*:\s*(true|false)/.exec(block);
-  const localesMatch = /locales\s*:\s*\[([^\]]*)\]/.exec(block);
-  const locales =
-    localesMatch && localesMatch[1] !== undefined
-      ? [...localesMatch[1].matchAll(/['"]([^'"]+)['"]/g)]
-          .map((item) => item[1])
-          .filter((item): item is string => item !== undefined && item.length > 0)
-      : undefined;
-
-  return {
-    title: titleMatch[1],
-    ...(descriptionMatch?.[1] !== undefined ? { description: descriptionMatch[1] } : {}),
-    ...(layoutMatch?.[1] === 'page' || layoutMatch?.[1] === 'docs' || layoutMatch?.[1] === 'bare'
-      ? { layout: layoutMatch[1] }
-      : {}),
-    ...(locales !== undefined && locales.length > 0 ? { locales } : {}),
-    ...(noindexMatch?.[1] !== undefined ? { noindex: noindexMatch[1] === 'true' } : {}),
   };
 }
 

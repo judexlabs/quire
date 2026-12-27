@@ -13,6 +13,7 @@ export {
   useQuireLocale,
   useQuireSlotOptions,
 } from './context/quire-context.tsx';
+export { useQuireMessages } from './context/use-quire-messages.ts';
 export type {
   QuireContextProviderProps,
   QuireLocaleState,
@@ -36,6 +37,17 @@ export {
 export { ThemeProvider, useTheme, type ThemePreference } from './lib/theme.ts';
 export { RUBRIC_MOTION, RubricMotionProvider, useRubricTransition } from './lib/motion.ts';
 export { cn } from './lib/utils.ts';
+export {
+  buildQuirePageHead,
+  type QuirePageHeadInput,
+  type QuirePageHeadOutput,
+} from './lib/head.ts';
+export {
+  DEFAULT_UI_MESSAGES_EN,
+  DEFAULT_UI_MESSAGES_ZH_CN,
+  resolveLocalizedText,
+  resolveUiMessages,
+} from './lib/i18n.ts';
 export {
   isExternalHref,
   normalizeBase,

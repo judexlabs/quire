@@ -1,9 +1,10 @@
 import path from 'node:path';
-import type {
-  DocRecord,
-  ResolvedQuireConfig,
-  SidebarGroup,
-  SidebarItem,
+import {
+  resolveLocalizedText,
+  type DocRecord,
+  type ResolvedQuireConfig,
+  type SidebarGroup,
+  type SidebarItem,
 } from '@judexlabs/quire-core';
 
 export interface VirtualModuleState {
@@ -77,6 +78,14 @@ function serializeBrowserConfig(config: ResolvedQuireConfig): Record<string, unk
     docs: {
       basePath: config.docs.basePath,
       ...(config.docs.sidebar !== 'auto' ? { sidebar: config.docs.sidebar } : {}),
+      ...(config.docs.editLink !== undefined ? { editLink: config.docs.editLink } : {}),
+    },
+    seo: {
+      ...(config.seo.ogImage !== undefined ? { ogImage: config.seo.ogImage } : {}),
+      ...(config.seo.ogImageAlt !== undefined ? { ogImageAlt: config.seo.ogImageAlt } : {}),
+      ...(config.seo.ogSiteName !== undefined ? { ogSiteName: config.seo.ogSiteName } : {}),
+      ...(config.seo.twitterCard !== undefined ? { twitterCard: config.seo.twitterCard } : {}),
+      ...(config.seo.jsonLd.length > 0 ? { jsonLd: config.seo.jsonLd } : {}),
     },
     theme: {
       nav: config.theme.nav,
@@ -100,13 +109,21 @@ interface BreadcrumbLink {
   readonly href: string | null;
 }
 
-function flattenSidebarLinks(items: readonly SidebarItem[], out: FlatSidebarLink[]): void {
+function flattenSidebarLinks(
+  items: readonly SidebarItem[],
+  locale: string,
+  defaultLocale: string,
+  out: FlatSidebarLink[],
+): void {
   for (const item of items) {
     if (item.href !== undefined) {
-      out.push({ label: item.title, href: item.href });
+      out.push({
+        label: resolveLocalizedText(item.title, locale, defaultLocale),
+        href: item.href,
+      });
     }
     if (item.items !== undefined && item.items.length > 0) {
-      flattenSidebarLinks(item.items, out);
+      flattenSidebarLinks(item.items, locale, defaultLocale, out);
     }
   }
 }
@@ -125,6 +142,8 @@ function findBreadcrumbTrail(
   currentTitle: string,
   docsBaseLabel: string,
   docsRootHref: string,
+  locale: string,
+  defaultLocale: string,
 ): BreadcrumbLink[] {
   const trail: BreadcrumbLink[] = [];
   if (normalizeRouteKey(docsRootHref) !== targetRouteKey) {
@@ -132,10 +151,11 @@ function findBreadcrumbTrail(
   }
   for (const group of groups) {
     const flat: FlatSidebarLink[] = [];
-    flattenSidebarLinks(group.items, flat);
+    flattenSidebarLinks(group.items, locale, defaultLocale, flat);
     if (flat.some((item) => normalizeRouteKey(item.href) === targetRouteKey)) {
-      if (group.title !== 'Overview' && group.title !== docsBaseLabel) {
-        trail.push({ label: group.title, href: null });
+      const groupTitle = resolveLocalizedText(group.title, locale, defaultLocale);
+      if (groupTitle !== 'Overview' && groupTitle !== '概览' && groupTitle !== docsBaseLabel) {
+        trail.push({ label: groupTitle, href: null });
       }
       break;
     }
@@ -151,12 +171,13 @@ function buildDocsManifestModule(config: ResolvedQuireConfig, runtime: VirtualMo
       ? `/${docsDir}/**/*.{md,mdx}`
       : ['/**/*.{md,mdx}', '!**/node_modules/**', '!**/.quire/**', '!**/dist/**'];
 
+  const defaultLocale = config.i18n?.defaultLocale ?? 'en';
   const flatByLocale = new Map<string, FlatSidebarLink[]>();
   const rootHrefByLocale = new Map<string, string>();
   for (const [locale, groups] of Object.entries(runtime.sidebars)) {
     const flat: FlatSidebarLink[] = [];
     for (const group of groups) {
-      flattenSidebarLinks(group.items, flat);
+      flattenSidebarLinks(group.items, locale, defaultLocale, flat);
     }
     flatByLocale.set(locale, flat);
     const defaultHref =
@@ -171,13 +192,29 @@ function buildDocsManifestModule(config: ResolvedQuireConfig, runtime: VirtualMo
   const entries = runtime.docs.map((doc) => {
     const routeKey = normalizeRouteKey(doc.routePath);
     const globKey = toModuleImportPath(config.rootDir, doc.filePath);
+    const relFilePath = toPosix(path.relative(config.rootDir, doc.filePath));
+    const editUrl =
+      config.docs.editLink !== undefined
+        ? config.docs.editLink.pattern.replaceAll(':path', relFilePath)
+        : undefined;
     const sidebar = runtime.sidebars[doc.locale] ?? [];
     const flat = flatByLocale.get(doc.locale) ?? [];
     const index = flat.findIndex((item) => normalizeRouteKey(item.href) === routeKey);
     const prev = index > 0 ? (flat[index - 1] ?? null) : null;
     const next = index >= 0 && index + 1 < flat.length ? (flat[index + 1] ?? null) : null;
     const docsRootHref = rootHrefByLocale.get(doc.locale) ?? config.docs.basePath;
-    const breadcrumbs = findBreadcrumbTrail(sidebar, routeKey, doc.title, 'Docs', docsRootHref);
+    const docsBaseLabel =
+      config.i18n?.locales[doc.locale]?.messages?.docsLabel ??
+      (doc.locale.toLowerCase().startsWith('zh') ? '文档' : 'Docs');
+    const breadcrumbs = findBreadcrumbTrail(
+      sidebar,
+      routeKey,
+      doc.title,
+      docsBaseLabel,
+      docsRootHref,
+      doc.locale,
+      defaultLocale,
+    );
 
     return {
       locale: doc.locale,
@@ -186,6 +223,8 @@ function buildDocsManifestModule(config: ResolvedQuireConfig, runtime: VirtualMo
       routeKey,
       markdownPath: doc.markdownPath,
       globKey,
+      filePath: relFilePath,
+      ...(editUrl !== undefined ? { editUrl } : {}),
       title: doc.title,
       description: doc.description,
       frontmatter: doc.frontmatter,
@@ -277,7 +316,7 @@ function buildMdxComponentsModule(
   );
   const merges = modulePaths.map((_modulePath, index) => `extractComponents(mdxMod${index})`);
   return [
-    "import { DEFAULT_MDX_COMPONENTS } from '@judexlabs/quire-theme';",
+    "import { DEFAULT_MDX_COMPONENTS } from '@judexlabs/quire/theme';",
     ...imports,
     'function extractComponents(mod) {',
     '  if (!mod) return {};',

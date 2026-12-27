@@ -2,6 +2,8 @@
 
 import {
   QuireLink,
+  toLocalizedHref,
+  useQuireConfig,
   useQuireLocale,
   type QuireFooterSlotProps,
   type QuireSlotProps,
@@ -22,14 +24,16 @@ import { useEcosystemCatalog } from './use-ecosystem-catalog.ts';
  * Judex Labs HeaderBrand slot combining the 06B Meridian Split home link and EcosystemSwitcher.
  */
 export function HeaderBrand({ slotOptions }: QuireSlotProps): ReactElement {
+  const config = useQuireConfig();
   const localeState = useQuireLocale();
   const locale = toEcosystemLocale(localeState.code);
   const opts = resolveJudexSlotOptions(slotOptions);
+  const homeHref = config.i18n !== undefined ? toLocalizedHref('/', localeState.code, config) : '/';
 
   return (
     <div data-slot="judex-header-brand" className="flex shrink-0 items-center gap-2.5">
       <QuireLink
-        href="/"
+        href={homeHref}
         aria-label="Judex Labs"
         className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
