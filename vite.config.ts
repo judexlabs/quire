@@ -67,6 +67,12 @@ export default defineConfig({
         },
       },
       {
+        files: ['packages/preset-judex/src/index.ts', 'packages/preset-judex/src/slots/index.tsx'],
+        rules: {
+          'remand-lint/max-exports-per-module': ['error', { max: 25 }],
+        },
+      },
+      {
         files: ['**/*.test.{ts,tsx}'],
         rules: {
           'remand-lint/no-double-type-assertion': 'off',
@@ -107,6 +113,13 @@ export default defineConfig({
           name: 'adapters',
           environment: 'node',
           include: ['packages/adapter-*/src/**/*.test.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'preset-judex',
+          environment: 'jsdom',
+          include: ['packages/preset-judex/src/**/*.test.{ts,tsx}'],
         },
       },
       {
