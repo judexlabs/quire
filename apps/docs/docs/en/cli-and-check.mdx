@@ -36,11 +36,12 @@ The `quire` binary ships in `@judexlabs/quire` (<QuireVersion />).
 | `QUIRE-SIDEBAR-001` | source         | Orphan doc omitted from an explicit `docs.sidebar` array                                                                                                           |
 | `QUIRE-LINK-001`    | source / built | Broken internal link or `#anchor` reference                                                                                                                        |
 | `QUIRE-MDX-001`     | source / build | Unregistered PascalCase JSX, unsafe HTML/URL, spread prop, or dynamic expression during static lowering                                                            |
+| `QUIRE-MDX-002`     | build          | String `remark`/`rehype` plugin specifier passed to `createMdxOptions` instead of an imported plugin function                                                      |
 | `QUIRE-AI-001`      | built          | Missing `llms*.txt` artifact, or raw JSX / ESM `import`/`export` leaked into `.md` or `llms*.txt`                                                                  |
 | `QUIRE-HYGIENE-001` | built          | Machine home path or local loopback URL leaked into built HTML, Markdown, XML, or JSON                                                                             |
 | `QUIRE-BUILD-001`   | built          | Missing build directory, missing flat `404.html`, or forbidden nested `404/index.html`                                                                             |
 | `QUIRE-SEO-001`     | built          | Missing or malformed `sitemap.xml` or `robots.txt`                                                                                                                 |
-| `QUIRE-SEARCH-001`  | built          | Missing `pagefind/pagefind.js` or unpruned Pagefind UI asset (warning)                                                                                             |
+| `QUIRE-SEARCH-001`  | built          | Missing `pagefind/pagefind.js` (`error`) or unpruned Pagefind UI asset (`warning`)                                                                                 |
 | `QUIRE-CF-001`      | source         | Cloudflare `wrangler.jsonc` missing `compatibility_date >= 2026-08-04`, `nodejs_compat`, `404-page`, `drop-trailing-slash`, or required `run_worker_first` entries |
 | `JUDEX-HYGIENE-001` | source         | Public-repo hygiene violation reported by `@judexlabs/quire-preset-judex`                                                                                          |
 

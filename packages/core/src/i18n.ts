@@ -2,6 +2,21 @@ import path from 'node:path';
 import { QuireConfigError } from './config.ts';
 import type { ResolvedQuireConfig } from './types.ts';
 
+function assertSafeRelativeSegment(raw: string, fieldName: string): void {
+  const posix = raw.replace(/\\/g, '/');
+  if (
+    path.isAbsolute(raw) ||
+    /^[A-Za-z]:[\\/]/.test(raw) ||
+    posix.startsWith('/') ||
+    posix.split('/').includes('..')
+  ) {
+    throw new QuireConfigError(
+      'QUIRE-CFG-003',
+      `${fieldName} must be a relative path inside the project without ".." traversal (received "${raw}").`,
+    );
+  }
+}
+
 function normalizeRelativeSegment(segment: string): string {
   const cleaned = segment
     .replace(/\\/g, '/')
@@ -51,6 +66,7 @@ export function resolveLocaleDir(config: ResolvedQuireConfig, locale: string): s
   if (entry.dir === undefined) {
     return path.posix.join(docsDir, locale);
   }
+  assertSafeRelativeSegment(entry.dir, `i18n.locales.${locale}.dir`);
   const override = normalizeRelativeSegment(entry.dir);
   if (override === '' || override === '.') {
     return docsDir;

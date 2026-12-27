@@ -146,7 +146,10 @@ function findBreadcrumbTrail(
 
 function buildDocsManifestModule(config: ResolvedQuireConfig, runtime: VirtualModuleState): string {
   const docsDir = config.docs.dir === '.' ? '' : config.docs.dir.replace(/^\/+|\/+$/g, '');
-  const globPattern = docsDir.length > 0 ? `/${docsDir}/**/*.{md,mdx}` : '/**/*.{md,mdx}';
+  const globPattern =
+    docsDir.length > 0
+      ? `/${docsDir}/**/*.{md,mdx}`
+      : ['/**/*.{md,mdx}', '!**/node_modules/**', '!**/.quire/**', '!**/dist/**'];
 
   const flatByLocale = new Map<string, FlatSidebarLink[]>();
   const rootHrefByLocale = new Map<string, string>();

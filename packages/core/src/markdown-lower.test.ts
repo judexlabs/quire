@@ -315,4 +315,42 @@ describe('lowerMdxToMarkdown', () => {
     expect(result.markdown).toContain('<a href="/docs/guide">Guide</a>');
     expect(result.markdown).toContain('<kbd>⌘K</kbd>');
   });
+
+  it('strips dangerous schemes from <Card href> and rejects data: on navigation/form HTML attributes', () => {
+    const source = [
+      '<Card title="JS Card" href="javascript:alert(1)">Body 1</Card>',
+      '',
+      '<Card title="Data Card" href="data:text/html,<script>alert(1)</script>">Body 2</Card>',
+      '',
+      '<Card title="VBS Card" href="vbscript:msgbox(1)">Body 3</Card>',
+      '',
+      '<a href="data:text/html,hi">DataLink</a>',
+      '',
+      '<a action="data:text/html,act" formaction="data:text/html,form">FormLink</a>',
+      '',
+      '<img src="data:image/png;base64,AAAA" alt="tiny" />',
+      '',
+    ].join('\n');
+
+    const result = lowerMdxToMarkdown(source, {
+      data: {},
+      locale: 'en',
+      slug: 'url-schemes',
+      frontmatter: { title: 'URL Schemes' },
+      filePath: 'docs/url-schemes.mdx',
+    });
+
+    expect(result.markdown).toContain('### JS Card');
+    expect(result.markdown).toContain('### Data Card');
+    expect(result.markdown).toContain('### VBS Card');
+    expect(result.markdown).not.toContain('javascript:');
+    expect(result.markdown).not.toContain('vbscript:');
+    expect(result.markdown).not.toContain('data:text/html');
+    expect(result.markdown).toContain('<img src="data:image/png;base64,AAAA" alt="tiny" />');
+    expect(result.diagnostics).toHaveLength(3);
+    for (const diagnostic of result.diagnostics) {
+      expect(diagnostic.code).toBe('QUIRE-MDX-001');
+      expect(diagnostic.severity).toBe('error');
+    }
+  });
 });

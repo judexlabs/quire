@@ -82,16 +82,12 @@ export function judexPreset(options: JudexPresetOptions): QuirePlugin {
     themeSlots: resolveThemeSlotsModule(),
     tailwindSources: [resolveTailwindSourceDir()],
     checks: [createJudexHygieneCheck()],
-    afterBuild: async ({ rootDir, outDir, config }) => {
-      const staticOutDir =
-        config.output === 'static'
-          ? outDir
-          : path.resolve(rootDir, config.adapter?.staticOutDir ?? path.join('dist', 'client'));
-      const headersPath = path.join(staticOutDir, '_headers');
+    afterBuild: async ({ outDir, config }) => {
+      const headersPath = path.join(outDir, '_headers');
       if (existsSync(headersPath)) {
         return;
       }
-      await mkdir(staticOutDir, { recursive: true });
+      await mkdir(outDir, { recursive: true });
       await writeFile(headersPath, buildJudexCloudflareHeaders(config.site.base), 'utf8');
     },
   };

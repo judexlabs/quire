@@ -1,3 +1,4 @@
+import { isUnsafeUrlScheme } from './markdown-lower-html.ts';
 import type { MarkdownComponentRenderer } from './types.ts';
 
 function readNonEmptyString(
@@ -61,7 +62,8 @@ export const BUILTIN_MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownCompone
     if (title === undefined) {
       return trimmed;
     }
-    const heading = href !== undefined ? `### [${title}](${href})` : `### ${title}`;
+    const safeHref = href !== undefined && !isUnsafeUrlScheme(href, true) ? href : undefined;
+    const heading = safeHref !== undefined ? `### [${title}](${safeHref})` : `### ${title}`;
     return trimmed.length > 0 ? `${heading}\n\n${trimmed}` : heading;
   },
   CardGrid(_props, childrenMarkdown) {

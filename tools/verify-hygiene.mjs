@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -90,7 +90,7 @@ const TRACKED_PATH_RULES = [
 
 const WORKSPACE_REF_RULES = [
   {
-    regex: new RegExp(`(?:^|['"\`\\s(])${escapeRegex(FILE_PARENT)}[A-Za-z0-9._-]`),
+    regex: new RegExp(`(?:^|['"\`\\s(=:,])${escapeRegex(FILE_PARENT)}[A-Za-z0-9._-]`),
     message: `Forbidden cross-repo parent workspace reference (${FILE_PARENT}<target>).`,
   },
 ];
@@ -113,7 +113,7 @@ const PRIVATE_REF_RULES = [
     allow: (relPath, line) =>
       relPath === 'packages/preset-judex/src/preset-judex.test.tsx' &&
       line.includes(PRESET_TEST_HOST_LITERAL) &&
-      line.split(PRIVATE_CONTROL).length === 2,
+      line.toLowerCase().split(PRIVATE_CONTROL).length === 2,
   },
   {
     regex: new RegExp(`(?<![A-Za-z0-9])id\\.${escapeRegex(JUDEX_DOMAIN)}(?![A-Za-z0-9])`, 'i'),
@@ -240,6 +240,7 @@ function isManifestOrConfig(relPath) {
   return (
     base === 'package.json' ||
     base === 'pnpm-workspace.yaml' ||
+    base === 'pnpm-lock.yaml' ||
     base.startsWith('vite.config.') ||
     base.startsWith('tsconfig')
   );
@@ -271,7 +272,7 @@ export function verifyHygiene(rootDir = REPO_ROOT) {
 
   for (const required of REQUIRED_ROOT_FILES) {
     const absPath = path.join(rootDir, required);
-    if (!existsSync(absPath) || !statSync(absPath).isFile()) {
+    if (!existsSync(absPath) || !lstatSync(absPath).isFile()) {
       violations.push(`Missing required root file: ${required}`);
     }
   }
@@ -286,7 +287,17 @@ export function verifyHygiene(rootDir = REPO_ROOT) {
     }
 
     const absPath = path.join(rootDir, relPath);
-    if (!existsSync(absPath) || !statSync(absPath).isFile()) {
+    let fileStat;
+    try {
+      fileStat = lstatSync(absPath);
+    } catch {
+      continue;
+    }
+    if (fileStat.isSymbolicLink()) {
+      violations.push(`${relPath}: Tracked symbolic links are forbidden in public hygiene checks.`);
+      continue;
+    }
+    if (!fileStat.isFile()) {
       continue;
     }
 

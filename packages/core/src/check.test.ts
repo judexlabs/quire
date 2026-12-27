@@ -402,4 +402,102 @@ describe('runQuireCheck (built)', () => {
     expect(result.diagnostics).toEqual([]);
     expect(result.ok).toBe(true);
   });
+
+  it('flags localhost in mcp-index.json, expanded AI leak patterns, and missing Markdown mirrors', async () => {
+    const root = await makeTempDir('quire-check-ai-gaps-');
+    const distDir = path.join(root, 'dist', 'client');
+    await mkdir(path.join(root, 'docs'), { recursive: true });
+    await mkdir(distDir, { recursive: true });
+
+    await writeFile(
+      path.join(root, 'docs', 'guide.md'),
+      ['---', 'title: Guide', 'description: Missing mirror.', '---', '', 'Hello.'].join('\n'),
+      'utf8',
+    );
+    await writeFile(
+      path.join(distDir, 'index.html'),
+      '<!doctype html><html><body><h1>Home</h1></body></html>',
+      'utf8',
+    );
+    await writeFile(
+      path.join(distDir, '404.html'),
+      '<!doctype html><html><body>Not found</body></html>',
+      'utf8',
+    );
+    await writeFile(path.join(distDir, 'llms.txt'), '# Site\n', 'utf8');
+    await writeFile(
+      path.join(distDir, 'llms-full.txt'),
+      [
+        '# Site',
+        '',
+        'export abstract class HiddenBase {}',
+        'export declare const token: string;',
+        'Array:[<LeakedInArray />]',
+        'Pair,<LeakedAfterComma />',
+        'Quote"<LeakedAfterQuote />',
+        'Semi;<LeakedAfterSemi />',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    await writeFile(
+      path.join(distDir, 'mcp-index.json'),
+      JSON.stringify({
+        version: 1,
+        siteTitle: 'Site',
+        siteDescription: '',
+        siteUrl: 'http://localhost:4321',
+        defaultLocale: 'en',
+        locales: ['en'],
+        docs: [
+          {
+            locale: 'en',
+            slug: 'guide',
+            title: 'Guide',
+            description: '',
+            url: 'http://127.0.0.1:8787/guide',
+            markdownPath: '/guide.md',
+            markdown: 'Visit http://localhost:3000/secret\n\n```txt\nhttp://localhost:9999/ok\n```',
+            headings: [],
+          },
+        ],
+      }),
+      'utf8',
+    );
+    await writeFile(
+      path.join(distDir, 'sitemap.xml'),
+      '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>',
+      'utf8',
+    );
+    await writeFile(path.join(distDir, 'robots.txt'), 'User-agent: *\nAllow: /\n', 'utf8');
+
+    const config = await resolveQuireConfig(
+      defineConfig({
+        site: { title: 'AI Gap Site' },
+        search: { provider: 'none' },
+      }),
+      root,
+    );
+
+    const result = await runQuireCheck(config, { mode: 'built', distDir });
+    expect(result.ok).toBe(false);
+
+    const aiMessages = result.diagnostics
+      .filter((d) => d.code === 'QUIRE-AI-001')
+      .map((d) => d.message);
+    expect(aiMessages.some((m) => m.includes('guide.md'))).toBe(true);
+    expect(aiMessages.some((m) => m.includes('LeakedInArray'))).toBe(true);
+    expect(aiMessages.some((m) => m.includes('LeakedAfterComma'))).toBe(true);
+    expect(aiMessages.some((m) => m.includes('LeakedAfterQuote'))).toBe(true);
+    expect(aiMessages.some((m) => m.includes('LeakedAfterSemi'))).toBe(true);
+    expect(aiMessages.filter((m) => m.includes('ESM export')).length).toBeGreaterThanOrEqual(2);
+
+    const hygieneMessages = result.diagnostics
+      .filter((d) => d.code === 'QUIRE-HYGIENE-001')
+      .map((d) => d.message);
+    expect(hygieneMessages.some((m) => m.includes('http://localhost:4321'))).toBe(true);
+    expect(hygieneMessages.some((m) => m.includes('http://127.0.0.1:8787'))).toBe(true);
+    expect(hygieneMessages.some((m) => m.includes('http://localhost:3000'))).toBe(true);
+    expect(hygieneMessages.some((m) => m.includes('http://localhost:9999'))).toBe(false);
+  });
 });

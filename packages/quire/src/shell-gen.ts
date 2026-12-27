@@ -1,6 +1,7 @@
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  QuireConfigError,
   toLocalizedPath,
   type DocRecord,
   type McpDocsIndex,
@@ -214,6 +215,18 @@ export async function generateQuireShell(
   await mkdir(routesDir, { recursive: true });
 
   const pages = scan.pages ?? (await discoverCustomPages(config));
+  if (config.output === 'static') {
+    for (const page of pages) {
+      if (page.isDynamic && (page.staticParams === undefined || page.staticParams.length === 0)) {
+        const relFile = path.relative(config.rootDir, page.filePath).split(path.sep).join('/');
+        throw new QuireConfigError(
+          'QUIRE-BUILD-001',
+          `Dynamic custom page "${relFile}" (${page.routePath}) cannot be prerendered without staticParams; dynamic src/pages/[param].tsx / getStaticPaths() prerendering is deferred to v0.2+.`,
+          'Replace the dynamic page with static pages or provide explicit staticParams.',
+        );
+      }
+    }
+  }
   const apiRoutes =
     config.output === 'server' ? (scan.apiRoutes ?? (await discoverApiRoutes(config))) : [];
   const themeSlotModules = discoverThemeSlotModules(config);

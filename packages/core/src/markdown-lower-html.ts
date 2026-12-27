@@ -62,8 +62,10 @@ export const ALLOWED_HTML_TAGS = new Set([
 export const VOID_HTML_TAGS = new Set(['br', 'col', 'hr', 'img', 'source', 'wbr']);
 
 const URL_ATTRS = new Set(['href', 'src', 'formaction', 'action']);
+const NAV_FORM_URL_ATTRS = new Set(['href', 'formaction', 'action']);
 const EVENT_HANDLER_PATTERN = /^on[a-z]/i;
 const UNSAFE_URL_SCHEME_PATTERN = /^(?:javascript|vbscript):/i;
+const UNSAFE_NAV_URL_SCHEME_PATTERN = /^(?:javascript|vbscript|data):/i;
 
 function escapeHtmlAttr(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
@@ -88,8 +90,20 @@ function normalizeUrlForSchemeCheck(raw: string): string {
 }
 
 /**
+ * Returns `true` when `raw` uses a disallowed URL scheme (`javascript:`, `vbscript:`,
+ * and `data:` when `rejectData` is true) after stripping ASCII control/whitespace characters.
+ */
+export function isUnsafeUrlScheme(raw: string, rejectData = false): boolean {
+  const normalized = normalizeUrlForSchemeCheck(raw);
+  return rejectData
+    ? UNSAFE_NAV_URL_SCHEME_PATTERN.test(normalized)
+    : UNSAFE_URL_SCHEME_PATTERN.test(normalized);
+}
+
+/**
  * Validates and formats HTML attributes for allowlisted lowercase tags, rejecting inline
- * `on*` event handlers and unsafe `javascript:` / `vbscript:` URL schemes with `QUIRE-MDX-001`.
+ * `on*` event handlers and unsafe `javascript:` / `vbscript:` (plus `data:` on navigation/form attrs)
+ * URL schemes with `QUIRE-MDX-001`.
  */
 export function formatSanitizedHtmlAttributes(
   tagName: string,
@@ -116,7 +130,7 @@ export function formatSanitizedHtmlAttributes(
     if (
       URL_ATTRS.has(lowerKey) &&
       typeof value === 'string' &&
-      UNSAFE_URL_SCHEME_PATTERN.test(normalizeUrlForSchemeCheck(value))
+      isUnsafeUrlScheme(value, NAV_FORM_URL_ATTRS.has(lowerKey))
     ) {
       onViolation(
         `Unsafe URL scheme in "${key}" on "<${tagName}>" is disallowed in Markdown mirrors.`,

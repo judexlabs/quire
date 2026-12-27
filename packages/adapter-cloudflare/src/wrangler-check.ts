@@ -8,6 +8,7 @@ const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 function stripJsonc(source: string): string {
   let out = '';
   let inString = false;
+  let lastSigIndex = -1;
   let i = 0;
 
   while (i < source.length) {
@@ -23,6 +24,7 @@ function stripJsonc(source: string): string {
       }
       if (ch === '"') {
         inString = false;
+        lastSigIndex = out.length - 1;
       }
       i += 1;
       continue;
@@ -52,11 +54,35 @@ function stripJsonc(source: string): string {
       continue;
     }
 
+    if ((ch === '}' || ch === ']') && lastSigIndex >= 0 && out[lastSigIndex] === ',') {
+      out = out.slice(0, lastSigIndex) + out.slice(lastSigIndex + 1);
+      lastSigIndex = -1;
+    }
+
     out += ch;
+    if (ch !== ' ' && ch !== '\t' && ch !== '\r' && ch !== '\n') {
+      lastSigIndex = out.length - 1;
+    }
     i += 1;
   }
 
-  return out.replace(/,(\s*[}\]])/g, '$1');
+  return out;
+}
+
+function isValidCalendarDate(value: string): boolean {
+  if (!ISO_DATE_PATTERN.test(value)) {
+    return false;
+  }
+  const [yearRaw, monthRaw, dayRaw] = value.split('-');
+  const year = Number(yearRaw);
+  const month = Number(monthRaw);
+  const day = Number(dayRaw);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -68,12 +94,38 @@ function matchesWorkerFirst(pattern: string, target: string): boolean {
   return new RegExp(`^${escaped}$`).test(target);
 }
 
-function isCoveredByWorkerFirst(patterns: readonly string[], required: string): boolean {
-  if (patterns.includes('/*')) {
-    return true;
+function getProbeSamples(required: string): readonly string[] {
+  if (required === '/*') {
+    return ['/', '/sample', '/docs/sample'];
   }
-  const sample = required.endsWith('/*') ? `${required.slice(0, -1)}sample` : required;
-  return patterns.some((pattern) => pattern === required || matchesWorkerFirst(pattern, sample));
+  if (required.endsWith('/*')) {
+    return [`${required.slice(0, -1)}sample`];
+  }
+  return [required];
+}
+
+function isCoveredByWorkerFirst(patterns: readonly string[], required: string): boolean {
+  const positive: string[] = [];
+  const negative: string[] = [];
+  for (const pattern of patterns) {
+    if (pattern.startsWith('!')) {
+      const excluded = pattern.slice(1);
+      if (excluded.length > 0) {
+        negative.push(excluded);
+      }
+    } else {
+      positive.push(pattern);
+    }
+  }
+  if (positive.length === 0) {
+    return false;
+  }
+  const samples = getProbeSamples(required);
+  return samples.every(
+    (sample) =>
+      positive.some((pattern) => pattern === required || matchesWorkerFirst(pattern, sample)) &&
+      !negative.some((pattern) => matchesWorkerFirst(pattern, sample)),
+  );
 }
 
 function normalizeDocsBase(basePath: string): string {
@@ -179,7 +231,7 @@ export function validateWranglerConfig(
   const compatibilityDate = parsed['compatibility_date'];
   if (
     typeof compatibilityDate !== 'string' ||
-    !ISO_DATE_PATTERN.test(compatibilityDate) ||
+    !isValidCalendarDate(compatibilityDate) ||
     compatibilityDate < MIN_COMPATIBILITY_DATE
   ) {
     diagnostics.push(

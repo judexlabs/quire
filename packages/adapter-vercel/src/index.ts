@@ -20,15 +20,35 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function buildMarkdownNegotiationRoute(): VercelRouteEntry {
+const ACCEPT_MARKDOWN_PATTERN =
+  '(?:^|,)\\s*text/markdown(?:\\s*;(?!\\s*q\\s*=\\s*0(?:\\.0+)?(?:\\s*[,;]|$))[^,;]*)*(?=\\s*(?:,|$))';
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function normalizeBasePrefix(siteBase: string): string {
+  const trimmed = siteBase.trim();
+  if (trimmed === '' || trimmed === '/') {
+    return '';
+  }
+  return `/${trimmed.replace(/^\/+|\/+$/g, '')}`;
+}
+
+function buildMarkdownNegotiationRoute(siteBase: string): VercelRouteEntry {
+  const basePrefix = normalizeBasePrefix(siteBase);
+  const src =
+    basePrefix.length === 0
+      ? '^/(?!assets/|pagefind/|_vercel/)(.*)$'
+      : `^${escapeRegex(basePrefix)}(?:/(?!assets/|pagefind/|_vercel/)(.*))?$`;
   return {
-    src: '^/(?!assets/|pagefind/|_vercel/)(.*)$',
-    has: [{ type: 'header', key: 'accept', value: '.*text/markdown.*' }],
+    src,
+    has: [{ type: 'header', key: 'accept', value: ACCEPT_MARKDOWN_PATTERN }],
     dest: '/__server',
   };
 }
 
-async function ensureMarkdownNegotiationRoute(configPath: string): Promise<void> {
+async function ensureMarkdownNegotiationRoute(configPath: string, siteBase: string): Promise<void> {
   if (!existsSync(configPath)) {
     return;
   }
@@ -54,7 +74,7 @@ async function ensureMarkdownNegotiationRoute(configPath: string): Promise<void>
   if (alreadyPresent) {
     return;
   }
-  const markdownRoute = buildMarkdownNegotiationRoute();
+  const markdownRoute = buildMarkdownNegotiationRoute(siteBase);
   const fsIndex = routes.findIndex((route) => isRecord(route) && route['handle'] === 'filesystem');
   if (fsIndex >= 0) {
     routes.splice(fsIndex, 0, markdownRoute);
@@ -96,7 +116,10 @@ export function vercelAdapter(options?: VercelAdapterOptions): QuireAdapter {
       if (!config.server.markdownNegotiation) {
         return;
       }
-      await ensureMarkdownNegotiationRoute(path.resolve(rootDir, outputDir, 'config.json'));
+      await ensureMarkdownNegotiationRoute(
+        path.resolve(rootDir, outputDir, 'config.json'),
+        config.site.base,
+      );
     },
   };
 }

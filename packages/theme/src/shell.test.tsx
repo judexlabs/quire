@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import {
   QUIRE_THEME_STORAGE_KEY,
   QuireContextProvider,
+  QuireLink,
   QuireNavigationProvider,
   QuireThemeProvider,
   SearchDialog,
@@ -369,5 +370,26 @@ describe('SearchDialog', () => {
     fireEvent.change(retryInput, { target: { value: 'recovered' } });
     expect(await screen.findByText('Result for recovered')).toBeTruthy();
     expect(attempt).toBe(2);
+  });
+
+  it('adds rel="noopener noreferrer" to internal QuireLink with target="_blank" and preserves explicit rel', () => {
+    render(
+      <QuireNavigationProvider pathname="/" base="/sub/">
+        <QuireLink href="/docs" target="_blank">
+          Internal Blank
+        </QuireLink>
+        <QuireLink href="/guide" target="_blank" rel="nofollow">
+          Explicit Rel
+        </QuireLink>
+      </QuireNavigationProvider>,
+    );
+
+    const internalBlank = screen.getByRole('link', { name: 'Internal Blank' });
+    expect(internalBlank.getAttribute('href')).toBe('/sub/docs');
+    expect(internalBlank.getAttribute('rel')).toBe('noopener noreferrer');
+
+    const explicitRel = screen.getByRole('link', { name: 'Explicit Rel' });
+    expect(explicitRel.getAttribute('href')).toBe('/sub/guide');
+    expect(explicitRel.getAttribute('rel')).toBe('nofollow');
   });
 });

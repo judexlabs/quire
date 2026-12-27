@@ -64,6 +64,24 @@ describe('resolveLocaleDir', () => {
     expect(() => resolveLocaleDir(config, 'toString')).toThrow(/QUIRE-CFG-005/);
     expect(() => resolveLocaleDir(config, 'constructor')).toThrow(/QUIRE-CFG-005/);
   });
+
+  it('rejects traversal and absolute paths in locales[code].dir with QUIRE-CFG-003', async () => {
+    const winAbs = ['C:', 'Windows'].join('\\');
+    const badDirs = ['../outside', 'zh/../../outside', '..\\outside', '/etc', winAbs];
+    for (const dir of badDirs) {
+      const config = await resolveQuireConfig(
+        {
+          site: { title: 'Traversal' },
+          i18n: {
+            defaultLocale: 'en',
+            locales: { en: { label: 'English', dir } },
+          },
+        },
+        'quire-i18n-traversal',
+      );
+      expect(() => resolveLocaleDir(config, 'en')).toThrow(/QUIRE-CFG-003/);
+    }
+  });
 });
 
 describe('toLocalizedPath', () => {

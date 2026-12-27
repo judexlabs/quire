@@ -225,8 +225,20 @@ export function defineConfig(config: QuireConfig): QuireConfig {
   return config;
 }
 
-function normalizeRelativeDir(dir: string): string {
-  const normalized = dir.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
+function normalizeRelativeDir(dir: string, fieldName: string): string {
+  const posix = dir.replace(/\\/g, '/');
+  if (
+    path.isAbsolute(dir) ||
+    /^[A-Za-z]:[\\/]/.test(dir) ||
+    posix.startsWith('/') ||
+    posix.split('/').includes('..')
+  ) {
+    throw new QuireConfigError(
+      'QUIRE-CFG-003',
+      `${fieldName} must be a relative directory inside the project without ".." traversal (received "${dir}").`,
+    );
+  }
+  const normalized = posix.replace(/^\.\//, '').replace(/\/+$/, '');
   return normalized.length === 0 ? '.' : normalized;
 }
 
@@ -408,7 +420,7 @@ export async function resolveQuireConfig(
     ...(adapter !== undefined ? { adapter } : {}),
     ...(i18n !== undefined ? { i18n } : {}),
     docs: {
-      dir: normalizeRelativeDir(merged.docs?.dir ?? 'docs'),
+      dir: normalizeRelativeDir(merged.docs?.dir ?? 'docs', 'docs.dir'),
       basePath: normalizeBasePath(merged.docs?.basePath ?? defaultDocsBasePath),
       sidebar: merged.docs?.sidebar ?? 'auto',
       ...(merged.docs?.frontmatterSchema !== undefined
@@ -416,7 +428,7 @@ export async function resolveQuireConfig(
         : {}),
     },
     pages: {
-      dir: normalizeRelativeDir(merged.pages?.dir ?? 'src/pages'),
+      dir: normalizeRelativeDir(merged.pages?.dir ?? 'src/pages', 'pages.dir'),
     },
     mdx: {
       remarkPlugins: [...contributions.remarkPlugins, ...(userPatch.mdx?.remarkPlugins ?? [])],
@@ -455,7 +467,7 @@ export async function resolveQuireConfig(
       robots: merged.seo?.robots ?? true,
     },
     server: {
-      apiDir: normalizeRelativeDir(merged.server?.apiDir ?? 'src/api'),
+      apiDir: normalizeRelativeDir(merged.server?.apiDir ?? 'src/api', 'server.apiDir'),
       markdownNegotiation: merged.server?.markdownNegotiation ?? false,
       mcp,
       securityHeaders: merged.server?.securityHeaders ?? true,

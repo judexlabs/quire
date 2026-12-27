@@ -364,4 +364,21 @@ describe('resolveQuireConfig', () => {
       ),
     ).rejects.toMatchObject({ code: 'QUIRE-CFG-003' });
   });
+
+  it('rejects traversal and absolute paths in docs.dir, pages.dir, and server.apiDir', async () => {
+    const dir = await makeTempDir('quire-dir-traversal-');
+    const winAbs = ['C:', 'Windows'].join('\\');
+    const badValues = ['../escape', 'nested/../../escape', '..\\escape', '/etc', winAbs];
+    for (const bad of badValues) {
+      await expect(
+        resolveQuireConfig({ site: { title: 'Bad' }, docs: { dir: bad } }, dir),
+      ).rejects.toMatchObject({ code: 'QUIRE-CFG-003' });
+      await expect(
+        resolveQuireConfig({ site: { title: 'Bad' }, pages: { dir: bad } }, dir),
+      ).rejects.toMatchObject({ code: 'QUIRE-CFG-003' });
+      await expect(
+        resolveQuireConfig({ site: { title: 'Bad' }, server: { apiDir: bad } }, dir),
+      ).rejects.toMatchObject({ code: 'QUIRE-CFG-003' });
+    }
+  });
 });

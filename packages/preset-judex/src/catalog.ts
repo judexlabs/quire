@@ -149,6 +149,12 @@ const SUBDOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const JUDEXLABS_DOMAIN = ['judexlabs', 'com'].join('.');
 const JUDEXLABS_SUFFIX = `.${JUDEXLABS_DOMAIN}`;
 const BLOCKED_SUBDOMAINS = new Set([['cur', 'ia'].join(''), 'id']);
+const BLOCKED_GITHUB_REPOS = new Set([
+  ['inquest', 'private'].join('-'),
+  ['cur', 'ia'].join(''),
+  ['.github', 'private'].join('-'),
+  'judex',
+]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -176,8 +182,36 @@ function isValidSubdomainPrefix(prefix: string): boolean {
   if (!labels.every((label) => SUBDOMAIN_LABEL_RE.test(label))) {
     return false;
   }
-  const leaf = labels[labels.length - 1];
-  return leaf !== undefined && !BLOCKED_SUBDOMAINS.has(leaf);
+  return labels.every((label) => !BLOCKED_SUBDOMAINS.has(label));
+}
+
+function isAllowedGithubJudexUrl(rawUrl: string, pathname: string): boolean {
+  if (pathname !== '/judexlabs' && !pathname.startsWith('/judexlabs/')) {
+    return false;
+  }
+  if (/%2e|%2f|%5c/i.test(rawUrl)) {
+    return false;
+  }
+  const segments = pathname.split('/').filter((segment) => segment.length > 0);
+  if (segments[0] !== 'judexlabs') {
+    return false;
+  }
+  for (const segment of segments) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      return false;
+    }
+    if (decoded === '.' || decoded === '..' || decoded.includes('/') || decoded.includes('\\')) {
+      return false;
+    }
+  }
+  const repo = segments[1];
+  if (repo !== undefined && BLOCKED_GITHUB_REPOS.has(repo.toLowerCase())) {
+    return false;
+  }
+  return true;
 }
 
 function isAllowedEcosystemUrl(value: unknown): value is string {
@@ -217,7 +251,7 @@ function isAllowedEcosystemUrl(value: unknown): value is string {
   }
 
   if (hostname === 'github.com') {
-    return pathname === '/judexlabs' || pathname.startsWith('/judexlabs/');
+    return isAllowedGithubJudexUrl(value, pathname);
   }
 
   return false;

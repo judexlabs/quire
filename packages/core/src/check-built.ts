@@ -1,22 +1,17 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { stripMarkdownCode } from './mcp-index.ts';
+import {
+  checkAiTextFile,
+  checkHygiene,
+  checkMcpIndexHygiene,
+  stripNonContentHtml,
+} from './check-built-hygiene.ts';
+import { scanDocs } from './content.ts';
 import type { CheckDiagnostic, ResolvedQuireConfig } from './types.ts';
 
 const SKIPPED_SCHEME_PATTERN = /^(?:https?:|mailto:|tel:|data:|javascript:|vbscript:|\/\/)/i;
 const HTML_ID_PATTERN = /\bid\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
 const HTML_HREF_TAG_PATTERN = /<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-const PASCAL_JSX_TAG_PATTERN =
-  /(?:^|[\s(>*:])(<\/?[A-Z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*(?=[\s/>]))/;
-const ESM_IMPORT_PATTERN =
-  /^[ \t]{0,3}import\s+(?:type\s+)?(?:[\w*{}\s,]+\s+from\s+)?['"][^'"]+['"]\s*;?\s*$/;
-const ESM_MULTILINE_IMPORT_PATTERN =
-  /^[ \t]{0,3}import\s+(?:type\s+)?(?:[\w*{}\s,]+\s+from\s+)?['"][^'"]+['"]/gm;
-const ESM_EXPORT_PATTERN =
-  /^[ \t]{0,3}export\s+(?:default\b|const\b|let\b|var\b|function\b|class\b|type\b|interface\b|enum\b|async\s+function\b|\{|\*)/;
-const MACHINE_PATH_PATTERN =
-  /(?:\/Users\/[^/\s"'<>]+\/|\/home\/[^/\s"'<>]+\/|[A-Za-z]:\\Users\\[^\\\s"'<>]+\\)/g;
-const LOCALHOST_URL_PATTERN = /https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?/gi;
 const UNUSED_PAGEFIND_UI_PATTERN =
   /^(?:pagefind-ui\..+|pagefind-modular-ui\..+|pagefind-component-ui\..+|pagefind-highlight\.js)$/;
 
@@ -74,19 +69,6 @@ function htmlRelToRouteKey(relPath: string): string {
   return normalizeRouteKey(`/${relPath}`);
 }
 
-function stripNonContentHtml(html: string, includeCodeBlocks: boolean): string {
-  let cleaned = html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
-  if (!includeCodeBlocks) {
-    cleaned = cleaned
-      .replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/gi, '')
-      .replace(/<code\b[^>]*>[\s\S]*?<\/code>/gi, '');
-  }
-  return cleaned;
-}
-
 function decodeBasicHtmlEntities(value: string): string {
   return value
     .replaceAll('&amp;', '&')
@@ -116,92 +98,6 @@ function safeDecodeFragment(raw: string): string {
     return decodeURIComponent(raw);
   } catch {
     return raw;
-  }
-}
-
-function checkAiTextFile(relFile: string, content: string, diagnostics: CheckDiagnostic[]): void {
-  const masked = stripMarkdownCode(content);
-  const maskedLines = masked.split('\n');
-  let foundImportLine = false;
-
-  for (let i = 0; i < maskedLines.length; i += 1) {
-    const line = maskedLines[i] ?? '';
-    const lineNumber = i + 1;
-
-    const jsxMatch = PASCAL_JSX_TAG_PATTERN.exec(line);
-    if (jsxMatch !== null) {
-      diagnostics.push({
-        code: 'QUIRE-AI-001',
-        severity: 'error',
-        file: relFile,
-        line: lineNumber,
-        message: `Raw PascalCase JSX tag "${jsxMatch[1]}" leaked into AI artifact "${relFile}".`,
-      });
-    }
-
-    if (ESM_IMPORT_PATTERN.test(line)) {
-      foundImportLine = true;
-      diagnostics.push({
-        code: 'QUIRE-AI-001',
-        severity: 'error',
-        file: relFile,
-        line: lineNumber,
-        message: `ESM import statement leaked into AI artifact "${relFile}".`,
-      });
-    } else if (ESM_EXPORT_PATTERN.test(line)) {
-      diagnostics.push({
-        code: 'QUIRE-AI-001',
-        severity: 'error',
-        file: relFile,
-        line: lineNumber,
-        message: `ESM export statement leaked into AI artifact "${relFile}".`,
-      });
-    }
-  }
-
-  if (!foundImportLine) {
-    ESM_MULTILINE_IMPORT_PATTERN.lastIndex = 0;
-    const multiMatch = ESM_MULTILINE_IMPORT_PATTERN.exec(masked);
-    if (multiMatch !== null) {
-      const lineNumber = masked.slice(0, multiMatch.index).split('\n').length;
-      diagnostics.push({
-        code: 'QUIRE-AI-001',
-        severity: 'error',
-        file: relFile,
-        line: lineNumber,
-        message: `ESM import statement leaked into AI artifact "${relFile}".`,
-      });
-    }
-  }
-}
-
-function checkHygiene(
-  relFile: string,
-  content: string,
-  isHtml: boolean,
-  diagnostics: CheckDiagnostic[],
-): void {
-  MACHINE_PATH_PATTERN.lastIndex = 0;
-  const machineMatch = MACHINE_PATH_PATTERN.exec(content);
-  if (machineMatch !== null) {
-    diagnostics.push({
-      code: 'QUIRE-HYGIENE-001',
-      severity: 'error',
-      file: relFile,
-      message: `Machine filesystem path "${machineMatch[0]}" leaked into built artifact "${relFile}".`,
-    });
-  }
-
-  const localhostTarget = isHtml ? stripNonContentHtml(content, false) : stripMarkdownCode(content);
-  LOCALHOST_URL_PATTERN.lastIndex = 0;
-  const localhostMatch = LOCALHOST_URL_PATTERN.exec(localhostTarget);
-  if (localhostMatch !== null) {
-    diagnostics.push({
-      code: 'QUIRE-HYGIENE-001',
-      severity: 'error',
-      file: relFile,
-      message: `Localhost URL "${localhostMatch[0]}" leaked into built artifact "${relFile}".`,
-    });
   }
 }
 
@@ -385,6 +281,21 @@ export async function checkBuilt(
     }
   }
 
+  if (config.ai.markdownMirrors) {
+    const scanned = await scanDocs(config);
+    for (const doc of scanned.docs) {
+      const mirrorRel = doc.markdownPath.replace(/^\/+/, '');
+      if (!knownFiles.has(`/${mirrorRel}`)) {
+        diagnostics.push({
+          code: 'QUIRE-AI-001',
+          severity: 'error',
+          file: mirrorRel,
+          message: `Missing required Markdown mirror "${mirrorRel}" in build output.`,
+        });
+      }
+    }
+  }
+
   for (const absPath of allFiles) {
     const rel = toPosixRel(resolvedDist, absPath);
     const baseName = path.basename(rel);
@@ -397,16 +308,7 @@ export async function checkBuilt(
       checkHygiene(rel, content, false, diagnostics);
     } else if (rel === 'mcp-index.json') {
       const content = await readFile(absPath, 'utf8');
-      MACHINE_PATH_PATTERN.lastIndex = 0;
-      const machineMatch = MACHINE_PATH_PATTERN.exec(content);
-      if (machineMatch !== null) {
-        diagnostics.push({
-          code: 'QUIRE-HYGIENE-001',
-          severity: 'error',
-          file: rel,
-          message: `Machine filesystem path "${machineMatch[0]}" leaked into built artifact "${rel}".`,
-        });
-      }
+      checkMcpIndexHygiene(rel, content, diagnostics);
     }
   }
 

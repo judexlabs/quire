@@ -99,9 +99,9 @@ export function useQuireNavigation(): QuireNavigationValue {
  */
 export function QuireLink({ href, rel, target, children, ...rest }: QuireLinkProps): ReactElement {
   const { Link, base } = useQuireNavigation();
+  const resolvedRel = target === '_blank' ? (rel ?? 'noopener noreferrer') : rel;
 
   if (isExternalHref(href)) {
-    const resolvedRel = target === '_blank' ? (rel ?? 'noopener noreferrer') : rel;
     return (
       <a href={href} target={target} rel={resolvedRel} {...rest}>
         {children}
@@ -111,7 +111,7 @@ export function QuireLink({ href, rel, target, children, ...rest }: QuireLinkPro
 
   if (href.startsWith('#') || href.startsWith('?')) {
     return (
-      <a href={href} rel={rel} target={target} {...rest}>
+      <a href={href} rel={resolvedRel} target={target} {...rest}>
         {children}
       </a>
     );
@@ -119,7 +119,7 @@ export function QuireLink({ href, rel, target, children, ...rest }: QuireLinkPro
 
   const resolvedHref = rewriteBaseHref(href, base);
   return (
-    <Link href={resolvedHref} rel={rel} target={target} {...rest}>
+    <Link href={resolvedHref} rel={resolvedRel} target={target} {...rest}>
       {children}
     </Link>
   );

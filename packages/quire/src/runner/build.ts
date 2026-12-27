@@ -210,7 +210,7 @@ export async function runQuireBuild(options?: QuireBuildOptions): Promise<void> 
   for (const hook of config.afterBuildHooks) {
     await hook({
       rootDir: config.rootDir,
-      outDir: distDir,
+      outDir: staticOutDir,
       config,
     });
   }

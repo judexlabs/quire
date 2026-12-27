@@ -43,9 +43,9 @@ This portal deploys via `@judexlabs/quire-adapter-cloudflare` with `wrangler.jso
 ```
 
 <Aside type="caution" title="Include every localized docs prefix">
-  When `i18n` and `server.markdownNegotiation` are both enabled, `assets.run_worker_first` must list
-  every non-default locale prefix (for example `/zh-cn/docs` and `/zh-cn/docs/*`) so `Accept:
-  text/markdown` requests hit the Worker before static HTML assets.
+  When `i18n` and `server.markdownNegotiation` are both enabled, list every non-default locale
+  prefix (such as `/zh-cn/docs` and `/zh-cn/docs/*`) in `assets.run_worker_first`. That ensures
+  `Accept: text/markdown` requests reach the Worker before static HTML assets.
 </Aside>
 
 ## Read-Only `/mcp` Endpoint

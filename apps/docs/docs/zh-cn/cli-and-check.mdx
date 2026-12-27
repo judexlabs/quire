@@ -36,11 +36,12 @@ sidebarLabel: CLI 与校验
 | `QUIRE-SIDEBAR-001` | source         | 显式 `docs.sidebar` 配置遗漏了某篇文档                                                                                                                   |
 | `QUIRE-LINK-001`    | source / built | 损坏的内部链接或 `#anchor` 锚点引用                                                                                                                      |
 | `QUIRE-MDX-001`     | source / build | 静态降级期间遇到未注册 PascalCase JSX、不安全 HTML/URL、展开属性或动态表达式                                                                             |
+| `QUIRE-MDX-002`     | build          | 向 `createMdxOptions` 传入了字符串形式的 `remark`/`rehype` 插件说明符（需改为直接导入函数）                                                              |
 | `QUIRE-AI-001`      | built          | 缺失 `llms*.txt` 产物，或 `.md` / `llms*.txt` 中泄露了原始 JSX / ESM `import`/`export`                                                                   |
 | `QUIRE-HYGIENE-001` | built          | 构建产物 HTML、Markdown、XML 或 JSON 中泄露了本机路径或本地回环地址                                                                                      |
 | `QUIRE-BUILD-001`   | built          | 缺少构建目录、缺少扁平 `404.html`，或存在禁止的嵌套 `404/index.html`                                                                                     |
 | `QUIRE-SEO-001`     | built          | 缺少或格式错误的 `sitemap.xml` 或 `robots.txt`                                                                                                           |
-| `QUIRE-SEARCH-001`  | built          | 缺少 `pagefind/pagefind.js` 或存在未裁剪的 Pagefind UI 资源（警告）                                                                                      |
+| `QUIRE-SEARCH-001`  | built          | 缺少 `pagefind/pagefind.js`（`error`）或存在未裁剪的 Pagefind UI 资源（`warning`）                                                                       |
 | `QUIRE-CF-001`      | source         | Cloudflare `wrangler.jsonc` 缺少 `compatibility_date >= 2026-08-04`、`nodejs_compat`、`404-page`、`drop-trailing-slash` 或必需的 `run_worker_first` 条目 |
 | `JUDEX-HYGIENE-001` | source         | `@judexlabs/quire-preset-judex` 检出的公开仓库卫生违规                                                                                                   |
 
