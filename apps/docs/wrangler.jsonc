@@ -4,6 +4,7 @@
   "main": ".quire/server.ts",
   "compatibility_date": "2026-12-27",
   "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
   "routes": [
     {
       "pattern": "quire.judexlabs.com",

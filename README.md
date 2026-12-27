@@ -1,16 +1,21 @@
-<h1 align="center">Quire</h1>
-
-<p align="center">
-  Minimal AI-native documentation engine on TanStack Start, React 19, and Rubric neutral OKLCH tokens.
-</p>
-
-<p align="center">
-  <a href="https://quire.judexlabs.com">Overview</a> &#183;
-  <a href="https://quire.judexlabs.com/docs">Docs</a> &#183;
-  <a href="./INSTALL.md">Install</a> &#183;
-  <a href="https://quire.judexlabs.com/docs/cli-and-check">CLI &amp; Checks</a> &#183;
-  <a href="https://github.com/judexlabs/quire">GitHub</a>
-</p>
+<div align="center">
+  <a href="https://quire.judexlabs.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/judexlabs/.github/release/brand/judex-mark-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/judexlabs/.github/release/brand/judex-mark-light.svg" />
+      <img alt="Quire" src="https://raw.githubusercontent.com/judexlabs/.github/release/brand/judex-mark-light.svg" width="48" height="48" />
+    </picture>
+  </a>
+  <h1>Quire</h1>
+  <p><strong>Minimal AI-native documentation engine on TanStack Start, React 19, and Rubric neutral OKLCH tokens.</strong></p>
+  <p>
+    <a href="https://quire.judexlabs.com">Overview</a> &#183;
+    <a href="https://quire.judexlabs.com/docs">Docs</a> &#183;
+    <a href="./INSTALL.md">Install</a> &#183;
+    <a href="https://quire.judexlabs.com/docs/cli-and-check">CLI &amp; Checks</a> &#183;
+    <a href="https://github.com/judexlabs/quire">GitHub</a>
+  </p>
+</div>
 
 ## Quick Start
 
