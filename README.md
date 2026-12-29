@@ -1,3 +1,8 @@
+> [!WARNING]
+> **Archived Repository (`judexlabs/quire`)**
+>
+> `judexlabs/quire` is archived read-only. `@judexlabs/quire@0.1.0` and `@judexlabs/quire-preset-judex@0.1.0` are deprecated on npm, and Judex Labs product docs now use [VitePress](https://vitepress.dev/).
+
 <div align="center">
   <a href="https://quire.judexlabs.com">
     <picture>
